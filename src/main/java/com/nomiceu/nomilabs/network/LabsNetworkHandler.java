@@ -32,7 +32,8 @@ public class LabsNetworkHandler {
 
         registerMessage(6, LabsLangReloadMessage.MessageHandler.class, LabsLangReloadMessage.class);
         // 7, 8; Legacy special reload (fast JEI reload, no JEI reload)
-        registerMessage(9, LabsFluidConfigTermJEIMessage.MessageHandler.class, LabsFluidConfigTermJEIMessage.class);
+        if (Loader.isModLoaded(LabsValues.AE2_MODID))
+            registerMessage(9, LabsFluidConfigTermJEIMessage.MessageHandler.class, LabsFluidConfigTermJEIMessage.class);
     }
 
     @SuppressWarnings("SameParameterValue")
