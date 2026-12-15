@@ -11,6 +11,7 @@
     "AEItemStackMixin",
     "AESharedItemStackMixin",
     "ChannelInfoProviderMixin",
+    "ContainerCraftAmountMixin",
     "ContainerInterfaceConfigurationTerminalMixin",
     "ContainerInterfaceMixin",
     "ContainerInterfaceTerminalMixin",
