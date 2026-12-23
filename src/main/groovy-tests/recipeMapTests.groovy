@@ -7,6 +7,7 @@ import gregtech.api.recipes.RecipeMaps
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher
 import gregtech.api.recipes.recipeproperties.CleanroomProperty
+import gregtech.api.recipes.recipeproperties.GasCollectorDimensionProperty
 import gregtech.api.recipes.recipeproperties.ResearchProperty
 import gregtech.api.recipes.recipeproperties.TemperatureProperty
 
@@ -235,3 +236,92 @@ mods.gregtech.circuit_assembler.changeByOutput([metaitem('circuit.good_integrate
     }
 
 // See {@link com.nomiceu.nomilabs.groovy.ChangeRecipeBuilder} for more functions!
+
+/* Custom JEI Ordering */
+
+// Random reordering
+// Make glass bottle solidification have primary index 3, secondary index 1
+// (be right after the original index 3 recipe: gelled toulene)
+mods.gregtech.fluid_solidifier.findByOutput([item('minecraft:glass_bottle')], null)
+    .get(0).labs$getIdx().setPrimaryIdx(3).setSecondaryIdx(1)
+
+/*
+// Pre-Example: Default behaviour; appended at end
+mods.gregtech.autoclave.recipeBuilder()
+    .inputs(ore('blockCactus') * 4)
+    .fluidInputs(fluid('water') * 10000)
+    .outputs(metaitem('carbon.fibers') * 10)
+    .EUt(VA[ZPM]).duration(200)
+    .buildAndRegister()
+
+// Example 1: Having a recipe be shown first
+// (Should be first recipe shown when search for category, and when search for how to make carbon fibers)
+mods.gregtech.autoclave.recipeBuilder()
+    .inputs(metaitem('dustTinyDiamond'))
+    .fluidInputs(fluid('glass') * (L / 2))
+    .outputs(metaitem('carbon.fibers'))
+    .EUt(VA[MV]).duration(10)
+    .insertFirst()
+    .buildAndRegister()
+
+// Example 2: Having a recipe be shown third
+// (Should be third recipe shown when search for category, but may not be when we search for how to make carbon fibers)
+mods.gregtech.autoclave.recipeBuilder()
+    .inputs(metaitem('dustSmallDiamond') * 1)
+    .fluidInputs(fluid('glass') * L)
+    .outputs(metaitem('carbon.fibers') * 2)
+    .EUt(VA[HV]).duration(10)
+    .insertAtIdx(2) // Idx 2 = Third
+    .buildAndRegister()
+
+// Example 3: Having a recipe right before another recipe
+// First: find the recipe
+var epoxyFiberRecipe = mods.gregtech.autoclave.find([metaitem('dustCarbon')], [fluid('epoxy')])
+mods.gregtech.autoclave.recipeBuilder()
+    .inputs(metaitem('dustDiamond'))
+    .fluidInputs(fluid('glass') * (L * 2))
+    .outputs(metaitem('carbon.fibers') * 3)
+    .EUt(VA[EV]).duration(10)
+    .insertBefore(epoxyFiberRecipe)
+    .buildAndRegister()
+
+// Example 4: Replacing a recipe, keeping the same index
+// Gas Collector: from normal air, nether air, ender air to normal air, liquid glass, ender air
+mods.gregtech.gas_collector.changeByOutput(null, [fluid('nether_air')])
+    .forEach { ChangeRecipeBuilder builder ->
+        builder.builder { RecipeBuilder recipe ->
+            recipe.clearFluidOutputs()
+                .fluidOutputs(fluid('glass'))
+        }.copyProperties(GasCollectorDimensionProperty.instance)
+        .useSameIdx()
+        .replaceAndRegister()
+    }
+
+// Example 5: Replacing a recipe, moving the recipe to be one before
+// Wiremill of uses of conductive ingot; moving the 8x wire to be before the 4x wire recipe
+
+// Example 6: Should be able to replace an entire bunch of recipes
+// Should be able to remove this, and the recipes return to the previous order.
+// Gs Reload shouldn't make this change order.
+// Aluminium Cable: Should be rubber, silicone, styrene-butadiene.
+// We only replace rubber, styrene-butadiene. Order should stay the same. The ones we change should stay the same.
+var singleAluminiumRecipes = mods.gregtech.assembler.changeByOutput([metaitem('cableGtSingleAluminium')], null)
+for (int i : [0, 2]) {
+    singleAluminiumRecipes[i].builder { RecipeBuilder recipe -> recipe.inputs(item('minecraft:dirt')) }
+        .useSameIdx()
+        .replaceAndRegister()
+}
+
+// Example 7: Should be able to replace an entire bunch of recipes with complex index shuffling
+// Should be able to remove this, and the recipes return to the previous order.
+// Gs Reload shouldn't make this change order.
+// Aluminium 2x Cable: Should be rubber, silicone, styrene-butadiene. We reverse this order.
+var doubleAluminiumRecipes = mods.gregtech.assembler.changeByOutput([metaitem('cableGtDoubleAluminium')], null)
+for (int i = 0; i < doubleAluminiumRecipes.size(); i++) {
+    doubleAluminiumRecipes[i].builder { RecipeBuilder recipe -> recipe.inputs(item('minecraft:dirt')) }
+            .useModifiedIdx { int idx -> idx - i } // Reverses order.
+            .replaceAndRegister()
+}
+
+// Example 5/6: Two recipes having insertFirst() leading to the second being just before the first.
+*/

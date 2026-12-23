@@ -196,6 +196,13 @@ nomilabs.gui.item_lock.tooltip.disabled=Item Locking Disabled
 nomilabs.gui.recipes.tooltip.ct_recipe=CraftTweaker Created Recipe
 nomilabs.gui.recipes.tooltip.gs_recipe=GroovyScript Created Recipe
 
+nomilabs.gui.recipe_order.tooltip.inactive.1=Original Ordering In Use
+nomilabs.gui.recipe_order.tooltip.inactive.2=Index: %s
+
+nomilabs.gui.recipe_order.tooltip.active.1=§bCustom Ordering Set§r
+nomilabs.gui.recipe_order.tooltip.active.2=Original Index: %s
+nomilabs.gui.recipe_order.tooltip.active.3=Current Index: Primary: %s; Secondary: %s
+
 nomilabs.gui.language_pack_nomi=§bTranslation Pack for §dNomi-CEu§b Available! See Below!§r
 nomilabs.gui.language_pack_labs=§bTranslation Pack for §dNomi-Labs§b Available! See Below!§r
 nomilabs.gui.language.download=Download Translation Pack

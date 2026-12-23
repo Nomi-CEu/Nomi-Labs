@@ -15,7 +15,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.nomiceu.nomilabs.gregtech.mixinhelper.FlaggableRecipe;
+import com.cleanroommc.groovyscript.api.GroovyBlacklist;
+import com.nomiceu.nomilabs.gregtech.mixinhelper.FlaggableIndexedRecipe;
+import com.nomiceu.nomilabs.gregtech.mixinhelper.RecipeIndex;
 import com.nomiceu.nomilabs.util.LabsGroovyHelper;
 
 import gregtech.api.recipes.Recipe;
@@ -32,10 +34,10 @@ import gregtech.api.util.GTUtility;
 /**
  * Makes recipes registered when {@link LabsGroovyHelper#LABS_GROOVY_RUNNING} have groovy
  * recipe status. Also, removes unneeded processing when calculating recipe outputs.
- * Also, allows recipes to be 'flagged'.
+ * Also, allows recipes to be 'flagged', and to have our custom idx set.
  */
 @Mixin(value = Recipe.class, remap = false)
-public abstract class RecipeMixin implements FlaggableRecipe {
+public abstract class RecipeMixin implements FlaggableIndexedRecipe {
 
     @Shadow
     @Mutable
@@ -56,6 +58,9 @@ public abstract class RecipeMixin implements FlaggableRecipe {
 
     @Unique
     private String labs$flag = null;
+
+    @Unique
+    private RecipeIndex labs$idx = null;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void setLabsGroovyRecipe(@NotNull List<GTRecipeInput> inputs,
@@ -116,5 +121,18 @@ public abstract class RecipeMixin implements FlaggableRecipe {
     @Override
     public @Nullable String labs$getFlag() {
         return labs$flag;
+    }
+
+    @Unique
+    @Override
+    @GroovyBlacklist
+    public void labs$setIdx(RecipeIndex idx) {
+        labs$idx = idx;
+    }
+
+    @Unique
+    @Override
+    public RecipeIndex labs$getIdx() {
+        return labs$idx;
     }
 }
