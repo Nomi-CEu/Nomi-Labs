@@ -1,9 +1,6 @@
 package com.nomiceu.nomilabs.mixin.gregtech;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -30,10 +27,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.nomiceu.nomilabs.LabsValues;
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleRecipeMap;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.FlaggableIndexedRecipe;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.OutputBranch;
-import com.nomiceu.nomilabs.gregtech.mixinhelper.RecipeIndex;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.RecipeMapLogic;
 import com.nomiceu.nomilabs.groovy.RecyclingHelper;
 
@@ -204,6 +201,9 @@ public abstract class RecipeMapMixin implements AccessibleRecipeMap {
                     .info()
                     .post();
         }
+
+        // Sort by ORIGINAL idx; not usual comparing
+        result.sort(Comparator.comparingInt(a -> RecipeIndex.getRecipeIndex(a).getOriginalIdx()));
 
         return result;
     }

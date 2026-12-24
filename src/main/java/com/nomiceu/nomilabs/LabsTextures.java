@@ -58,8 +58,8 @@ public class LabsTextures {
 
         TOP_ICONS = labsAreasImageHorizontal(TOP_LOC, TOP_SIZE, TOP_SIZE, TOP_AMT);
 
-        CUSTOM_ORDER_INACTIVE = labsFullImage("textures/gui/widget/custom_sort_inactive.png");
-        CUSTOM_ORDER_ACTIVE = labsFullImage("textures/gui/widget/custom_sort_active.png");
+        CUSTOM_ORDER_INACTIVE = labsFullImage("textures/gui/widget/custom_ordering_inactive.png");
+        CUSTOM_ORDER_ACTIVE = labsFullImage("textures/gui/widget/custom_ordering_active.png");
     }
 
     /**

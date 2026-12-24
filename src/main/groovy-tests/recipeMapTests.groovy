@@ -1,9 +1,13 @@
 // Import Recipe Search Helpers, used for Chanced Item and Fluid Ingredients
 
+
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex
 import com.nomiceu.nomilabs.groovy.ChangeRecipeBuilder
 
 import gregtech.api.recipes.RecipeBuilder
 import gregtech.api.recipes.RecipeMaps
+import gregtech.api.recipes.category.GTRecipeCategory
+import gregtech.api.recipes.category.RecipeCategories
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher
 import gregtech.api.recipes.recipeproperties.CleanroomProperty
@@ -11,6 +15,7 @@ import gregtech.api.recipes.recipeproperties.GasCollectorDimensionProperty
 import gregtech.api.recipes.recipeproperties.ResearchProperty
 import gregtech.api.recipes.recipeproperties.TemperatureProperty
 
+import static com.nomiceu.nomilabs.gregtech.jei.RecipeIndex.getRecipeIndex
 import static com.nomiceu.nomilabs.groovy.GroovyHelpers.GTRecipeHelpers.*
 import static gregtech.api.GTValues.*
 
@@ -68,6 +73,7 @@ mods.gregtech.electrolyzer.recipeBuilder()
 mods.gregtech.electrolyzer.removeByInput([item('minecraft:yellow_flower')], null)
 
 // Find/Remove By Output
+// This is deterministic. The order of the recipes is sorted by insertion idx.
 // Outputs Specification: List<ItemStack> itemOutputs, List<FluidStack> fluidOutputs, List<ChancedItemOutput> chancedItemOutputs, List<ChancedFluidOutput> chancedFluidOutputs
 // (You can also exclude the Chanced Items and Fluids, e.g. List<ItemStack> itemOutputs, List<FluidStack> fluidOutputs)
 // Chanced Item/Fluid Outputs: chanced(item/fluid, chance, chanceBoost)
@@ -237,15 +243,18 @@ mods.gregtech.circuit_assembler.changeByOutput([metaitem('circuit.good_integrate
 
 // See {@link com.nomiceu.nomilabs.groovy.ChangeRecipeBuilder} for more functions!
 
-/* Custom JEI Ordering */
+/**
+ * Custom JEI Ordering
+ * See {@link com.nomiceu.nomilabs.gregtech.jei.RecipeIndex} for implementation details.
+ * See functions in VirtualisedRecipeMapMixin, RecipeBuilderMixin, ChangeRecipeBuilder, and RecipeIndex.
+ */
 
 // Random reordering
 // Make glass bottle solidification have primary index 3, secondary index 1
 // (be right after the original index 3 recipe: gelled toulene)
-mods.gregtech.fluid_solidifier.findByOutput([item('minecraft:glass_bottle')], null)
-    .get(0).labs$getIdx().setPrimaryIdx(3).setSecondaryIdx(1)
+getRecipeIndex(mods.gregtech.fluid_solidifier.findByOutput([item('minecraft:glass_bottle')], null).get(0))
+    .setIdx(3, 1)
 
-/*
 // Pre-Example: Default behaviour; appended at end
 mods.gregtech.autoclave.recipeBuilder()
     .inputs(ore('blockCactus') * 4)
@@ -261,20 +270,19 @@ mods.gregtech.autoclave.recipeBuilder()
     .fluidInputs(fluid('glass') * (L / 2))
     .outputs(metaitem('carbon.fibers'))
     .EUt(VA[MV]).duration(10)
-    .insertFirst()
+    .setIdx { RecipeIndex idx -> idx.toFirst() }
     .buildAndRegister()
 
-// Example 2: Having a recipe be shown third
-// (Should be third recipe shown when search for category, but may not be when we search for how to make carbon fibers)
+// Example 2: Having a recipe be shown first for this output
 mods.gregtech.autoclave.recipeBuilder()
     .inputs(metaitem('dustSmallDiamond') * 1)
     .fluidInputs(fluid('glass') * L)
     .outputs(metaitem('carbon.fibers') * 2)
     .EUt(VA[HV]).duration(10)
-    .insertAtIdx(2) // Idx 2 = Third
+    .setIdxFirstByOutput()
     .buildAndRegister()
 
-// Example 3: Having a recipe right before another recipe
+// Example 3: Having mutliple recipes right before another recipe
 // First: find the recipe
 var epoxyFiberRecipe = mods.gregtech.autoclave.find([metaitem('dustCarbon')], [fluid('epoxy')])
 mods.gregtech.autoclave.recipeBuilder()
@@ -282,10 +290,29 @@ mods.gregtech.autoclave.recipeBuilder()
     .fluidInputs(fluid('glass') * (L * 2))
     .outputs(metaitem('carbon.fibers') * 3)
     .EUt(VA[EV]).duration(10)
-    .insertBefore(epoxyFiberRecipe)
+    .setIdx { RecipeIndex idx -> idx.toBefore(epoxyFiberRecipe) }
     .buildAndRegister()
 
-// Example 4: Replacing a recipe, keeping the same index
+// This one should appear after;
+// As even though the indices are the same it should respect insertion order
+mods.gregtech.autoclave.recipeBuilder()
+    .inputs(metaitem('dustIridium'))
+    .fluidInputs(fluid('glass') * (L * 2))
+    .outputs(metaitem('carbon.fibers') * 3)
+    .EUt(VA[EV]).duration(10)
+    .setIdx { RecipeIndex idx -> idx.toBefore(epoxyFiberRecipe) }
+    .buildAndRegister()
+
+// Example 4: Having a recipe right after another recipe
+mods.gregtech.autoclave.recipeBuilder()
+    .inputs(metaitem('dustTinyDiamond'))
+    .fluidInputs(fluid('glass') * (L * 2))
+    .outputs(metaitem('carbon.fibers') * 3)
+    .EUt(VA[EV]).duration(10)
+    .setIdx { RecipeIndex idx -> idx.toAfter(epoxyFiberRecipe) }
+    .buildAndRegister()
+
+// Example 5: Replacing a recipe, keeping the same index
 // Gas Collector: from normal air, nether air, ender air to normal air, liquid glass, ender air
 mods.gregtech.gas_collector.changeByOutput(null, [fluid('nether_air')])
     .forEach { ChangeRecipeBuilder builder ->
@@ -293,14 +320,35 @@ mods.gregtech.gas_collector.changeByOutput(null, [fluid('nether_air')])
             recipe.clearFluidOutputs()
                 .fluidOutputs(fluid('glass'))
         }.copyProperties(GasCollectorDimensionProperty.instance)
-        .useSameIdx()
+        .atSameIdx()
         .replaceAndRegister()
     }
 
-// Example 5: Replacing a recipe, moving the recipe to be one before
-// Wiremill of uses of conductive ingot; moving the 8x wire to be before the 4x wire recipe
+// Example 6: Should be able to move a recipe to be the first of its output
+// Aluminium ingot into fluid: make it be the first one seen when 'R' is pressed on liquid aluminium
+var ingotToLiquidAlRecipe = mods.gregtech.extractor.find([metaitem('ingotAluminium')], null)
+RecipeIndex.getRecipeIndex(ingotToLiquidAlRecipe).toFirstByOutput(ingotToLiquidAlRecipe)
 
-// Example 6: Should be able to replace an entire bunch of recipes
+// Example 7: Should be able to make a new recipe that appears first for its output
+// A new red alloy dust recipe that appears first for macerator recycling
+mods.gregtech.macerator.recipeBuilder()
+    .inputs(item('minecraft:sponge', 1))
+    .outputs(metaitem('dustRedAlloy'))
+    .category(RecipeCategories.MACERATOR_RECYCLING)
+    .EUt(VA[LV]).duration(10)
+    .setIdxFirstByOutput()
+    .buildAndRegister()
+
+// Example 8: Should be able to move the third recipe in an output list to be the second
+// Red Alloy Plates: goes water, distilled water, lubricant.
+// Make the order be water, lubricant, distilled water
+var redAlloyPlateIndices = RecipeIndex.findRecipeIndicesByOutput(GTRecipeCategory.getByName(RecipeMaps.CUTTER_RECIPES.unlocalizedName), [metaitem('plateRedAlloy')], null)
+
+// Swap the 2nd and 3rd ones' primary indices
+redAlloyPlateIndices[1].setIdx(redAlloyPlateIndices[2].originalIdx, 0)
+redAlloyPlateIndices[2].setIdx(redAlloyPlateIndices[1].originalIdx, 0)
+
+// Example 9: Should be able to replace an entire bunch of recipes
 // Should be able to remove this, and the recipes return to the previous order.
 // Gs Reload shouldn't make this change order.
 // Aluminium Cable: Should be rubber, silicone, styrene-butadiene.
@@ -308,20 +356,21 @@ mods.gregtech.gas_collector.changeByOutput(null, [fluid('nether_air')])
 var singleAluminiumRecipes = mods.gregtech.assembler.changeByOutput([metaitem('cableGtSingleAluminium')], null)
 for (int i : [0, 2]) {
     singleAluminiumRecipes[i].builder { RecipeBuilder recipe -> recipe.inputs(item('minecraft:dirt')) }
-        .useSameIdx()
+        .atSameIdx()
         .replaceAndRegister()
 }
 
-// Example 7: Should be able to replace an entire bunch of recipes with complex index shuffling
+// Example 10: Should be able to reverse the order of a bunch of recipes (Complex index shuffling)
 // Should be able to remove this, and the recipes return to the previous order.
 // Gs Reload shouldn't make this change order.
 // Aluminium 2x Cable: Should be rubber, silicone, styrene-butadiene. We reverse this order.
-var doubleAluminiumRecipes = mods.gregtech.assembler.changeByOutput([metaitem('cableGtDoubleAluminium')], null)
+var doubleAluminiumRecipes = mods.gregtech.assembler.findByOutput([metaitem('cableGtDoubleAluminium')], null)
+// Its sorted by insertion order; but since we haven't modified their indices, insertion order is their JEI order.
+// We can get a 'master' primary idx and build off that
+var firstPrimaryIdx = RecipeIndex.getRecipeIndex(doubleAluminiumRecipes[0]).primaryIdx
 for (int i = 0; i < doubleAluminiumRecipes.size(); i++) {
-    doubleAluminiumRecipes[i].builder { RecipeBuilder recipe -> recipe.inputs(item('minecraft:dirt')) }
-            .useModifiedIdx { int idx -> idx - i } // Reverses order.
-            .replaceAndRegister()
+    // By preserving the primary idx of the first one; the relative position of these three recipes
+    // to other recipes in the cateogry remain the same.
+    // -i reverses order; as then their (secondary) indices would be 0, -1, -2.
+    RecipeIndex.getRecipeIndex(doubleAluminiumRecipes[i]).setIdx(firstPrimaryIdx, -i)
 }
-
-// Example 5/6: Two recipes having insertFirst() leading to the second being just before the first.
-*/

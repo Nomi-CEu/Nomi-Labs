@@ -13,9 +13,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.nomiceu.nomilabs.LabsTextures;
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleGTRecipeWrapper;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.FlaggableIndexedRecipe;
-import com.nomiceu.nomilabs.gregtech.mixinhelper.RecipeIndex;
 import com.nomiceu.nomilabs.util.LabsTranslate;
 
 import gregtech.api.gui.GuiTextures;

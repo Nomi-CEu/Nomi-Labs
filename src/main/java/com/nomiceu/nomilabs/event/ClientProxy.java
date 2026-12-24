@@ -20,7 +20,7 @@ import com.nomiceu.nomilabs.LabsValues;
 import com.nomiceu.nomilabs.NomiLabs;
 import com.nomiceu.nomilabs.fluid.registry.LabsFluids;
 import com.nomiceu.nomilabs.gregtech.block.registry.LabsMetaBlocks;
-import com.nomiceu.nomilabs.gregtech.mixinhelper.RecipeIndex;
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex;
 import com.nomiceu.nomilabs.groovy.GroovyTooltipChanger;
 import com.nomiceu.nomilabs.groovy.NBTClearingRecipe;
 import com.nomiceu.nomilabs.groovy.OreByProductChangeStorage;

@@ -3,6 +3,7 @@ package com.nomiceu.nomilabs.gregtech.mixinhelper;
 import org.jetbrains.annotations.Nullable;
 
 import com.cleanroommc.groovyscript.api.GroovyBlacklist;
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex;
 
 public interface FlaggableIndexedRecipe {
 

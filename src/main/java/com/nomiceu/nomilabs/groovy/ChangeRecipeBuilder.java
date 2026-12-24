@@ -2,6 +2,7 @@ package com.nomiceu.nomilabs.groovy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -12,7 +13,9 @@ import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 import com.cleanroommc.groovyscript.api.GroovyLog;
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleIntCircuitIngredient;
+import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleRecipeBuilder;
 
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeBuilder;
@@ -73,6 +76,65 @@ public class ChangeRecipeBuilder<R extends RecipeBuilder<R>> {
 
     public ChangeRecipeBuilder<R> builder(Consumer<R> builderChanger) {
         builderChanger.accept(builder);
+        return this;
+    }
+
+    /**
+     * Sets the recipe index, or jei ordering, of the new recipe to be the same as the old recipe. That is, the position
+     * of the new recipe, in JEI, in the recipe category will be the same as the original one.
+     * 
+     * @implNote This respects recipe insertion order. For example, if two recipes call this on the same base recipe,
+     *           the recipe that is added after will appear after.
+     *           In the same way, if this function is called, and then buildAndRegister is used, the result will be
+     *           similar to {@link #atAfterIdx()}.
+     * @return this builder
+     */
+    public ChangeRecipeBuilder<R> atSameIdx() {
+        return modifyIdx((oldIdx, newIdx) -> newIdx.setIdx(oldIdx.getPrimaryIdx(), oldIdx.getSecondaryIdx()));
+    }
+
+    /**
+     * Sets the recipe index, or jei ordering, of the new recipe to place it right after the old recipe. That is, the
+     * position of the new recipe, in JEI, in the recipe category will be immediately after the original one.
+     * 
+     * @implNote This respects recipe insertion order. For example, if two recipes call this on the same base recipe,
+     *           the recipe that is added after will appear after.
+     *           If this function is called, and then replaceAndRegister is used, the result will be similar to
+     *           {@link #atSameIdx()}.
+     * @return this builder
+     */
+    public ChangeRecipeBuilder<R> atAfterIdx() {
+        return modifyIdx((oldIdx, newIdx) -> newIdx.toAfter(oldIdx));
+    }
+
+    /**
+     * Sets the recipe index, or jei ordering, of the new recipe to place it right before the old recipe. That is, the
+     * position of the new recipe, in JEI, in the recipe category will be immediately before the original one.
+     * 
+     * @implNote This respects recipe insertion order. For example, if two recipes call this on the same base recipe,
+     *           the recipe that is added after will appear after.
+     *           If this function is called, and then replaceAndRegister is used, the result will be similar to
+     *           {@link #atSameIdx()}.
+     * @return this builder
+     */
+    public ChangeRecipeBuilder<R> atBeforeIdx() {
+        return modifyIdx((oldIdx, newIdx) -> newIdx.toBefore(oldIdx));
+    }
+
+    /**
+     * Allows any complex modification of recipe indices, or ordering in JEI.
+     * See the {@link RecipeIndex} documentation for functionality.
+     * 
+     * @param idxChanger The function to modify recipe idx.
+     *                   First argument is the original recipe index, second is the new recipe's index which you must
+     *                   modify.
+     *                   DO NOT create new RecipeIndex, or modify the original recipe index (as provided).
+     *                   The former will do nothing, and the latter will throw an exception.
+     * @return this builder
+     */
+    public ChangeRecipeBuilder<R> modifyIdx(BiConsumer<RecipeIndex.Immutable, RecipeIndex> idxChanger) {
+        ((AccessibleRecipeBuilder<?>) builder).labs$setIdxTransformer(
+                newIdx -> idxChanger.accept(RecipeIndex.getRecipeIndex(originalRecipe).toImmutable(), newIdx));
         return this;
     }
 
