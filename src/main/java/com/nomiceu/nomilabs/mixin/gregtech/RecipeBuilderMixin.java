@@ -25,6 +25,8 @@ import com.cleanroommc.groovyscript.api.GroovyLog;
 import com.cleanroommc.groovyscript.api.IIngredient;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.*;
 import com.nomiceu.nomilabs.groovy.RecyclingHelper;
 import com.nomiceu.nomilabs.util.LabsGroovyHelper;
@@ -49,6 +51,7 @@ import gregtech.api.util.ValidationResult;
 /**
  * Adds some util functions to Recipe Builders. Also fixes an issue with parallelizing recipes with non-cached inputs.
  * Also, allows us to use our improved logic for parallelizing chanced outputs.
+ * Part of the implementation for custom jei ordering.
  */
 @SuppressWarnings({ "unchecked", "DataFlowIssue" })
 @Mixin(value = RecipeBuilder.class, remap = false)
@@ -156,6 +159,9 @@ public abstract class RecipeBuilderMixin<R extends RecipeBuilder<R>> implements 
     @Unique
     private Map<Integer, WeakReference<BinomialMethod>> labs$fluidCache;
 
+    @Unique
+    private Consumer<RecipeIndex> labs$recipeIdxTransformer = null;
+
     @Redirect(method = "lambda$multiplyInputsAndOutputs$1",
               at = @At(value = "INVOKE",
                        target = "Lgregtech/api/recipes/ingredients/GTRecipeInput;withAmount(I)Lgregtech/api/recipes/ingredients/GTRecipeInput;"))
@@ -210,6 +216,19 @@ public abstract class RecipeBuilderMixin<R extends RecipeBuilder<R>> implements 
         return ValidationResult.newResult(finalizeAndValidate(), new Recipe(inputs, outputs,
                 itemList, fluidInputs, fluidOutputs, fluidList,
                 duration, EUt, hidden, isCTRecipe, recipePropertyStorage, category));
+    }
+
+    @WrapOperation(method = "buildAndRegister",
+                   at = @At(value = "INVOKE",
+                            target = "Lgregtech/api/recipes/RecipeMap;addRecipe(Lgregtech/api/util/ValidationResult;)Z"))
+    private boolean applyCustomRecipeIdx(RecipeMap<?> instance, @NotNull ValidationResult<Recipe> validationResult,
+                                         Operation<Boolean> original) {
+        boolean success = original.call(instance, validationResult);
+        if (labs$recipeIdxTransformer != null && success) {
+            // Apply custom recipe index
+            labs$recipeIdxTransformer.accept(RecipeIndex.getRecipeIndex(validationResult.getResult()));
+        }
+        return success;
     }
 
     @Unique
@@ -309,6 +328,51 @@ public abstract class RecipeBuilderMixin<R extends RecipeBuilder<R>> implements 
                         chancedOutputs, chancedFluidOutputs));
     }
 
+    /**
+     * Sets the recipe index of the new recipe, or the ordering in JEI.
+     * Scripting environment use ONLY.
+     * See the {@link RecipeIndex} documentation for functionality.
+     * 
+     * @return this builder
+     */
+    @Unique
+    @SuppressWarnings({ "unused", "AddedMixinMembersNamePattern" })
+    public R setIdx(int primary, int secondary) {
+        labs$setIdxTransformer((idx) -> idx.setIdx(primary, secondary));
+        return (R) (Object) this;
+    }
+
+    /**
+     * Allows complex setting of the recipe index of the new recipe, or the ordering in JEI; based on the original index
+     * or RecipeIndex APIs.
+     * Scripting environment use ONLY.
+     * See the {@link RecipeIndex} documentation for functionality.
+     * 
+     * @return this builder
+     */
+    @Unique
+    @SuppressWarnings({ "unused", "AddedMixinMembersNamePattern" })
+    public R setIdx(Consumer<RecipeIndex> transformer) {
+        labs$setIdxTransformer(transformer);
+        return (R) (Object) this;
+    }
+
+    /**
+     * Sets this recipe's index immediately before the lowest-index recipe with the same outputs and category as this
+     * builder.
+     * Scripting environment use ONLY.
+     *
+     * @implNote Insertion order is respected; if an index in the same category was placed here before, it will be
+     *           before this one.
+     * @return this builder
+     */
+    @Unique
+    @SuppressWarnings({ "unused", "AddedMixinMembersNamePattern" })
+    public R setIdxFirstByOutput() {
+        labs$setIdxTransformer(idx -> idx.toFirstByOutput(outputs, fluidOutputs, chancedOutputs, chancedFluidOutputs));
+        return (R) (Object) this;
+    }
+
     @Unique
     private R labs$removeOrWarn(RecipeMap<?> currMap, @Nullable List<Recipe> foundRecipes, String components) {
         if (foundRecipes == null) {
@@ -325,6 +389,12 @@ public abstract class RecipeBuilderMixin<R extends RecipeBuilder<R>> implements 
             currMap.removeRecipe(recipe);
         }
         return (R) (Object) this;
+    }
+
+    @Unique
+    @Override
+    public void labs$setIdxTransformer(Consumer<RecipeIndex> idxTransformer) {
+        labs$recipeIdxTransformer = idxTransformer;
     }
 
     @Unique

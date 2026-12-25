@@ -21,7 +21,7 @@ import com.nomiceu.nomilabs.LabsValues;
 import com.nomiceu.nomilabs.config.LabsConfig;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleRecipeBuilder;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleRecipeMap;
-import com.nomiceu.nomilabs.gregtech.mixinhelper.FlaggableRecipe;
+import com.nomiceu.nomilabs.gregtech.mixinhelper.FlaggableIndexedRecipe;
 
 import crafttweaker.CraftTweakerAPI;
 import gregtech.api.recipes.Recipe;
@@ -59,7 +59,7 @@ public class RecipeMapsMixin {
         // LCR exclusive searching
         CHEMICAL_RECIPES.onRecipeBuild(RecipeMapsMixin::labs$chemOnRecipeBuild);
         ((AccessibleRecipeMap) LARGE_CHEMICAL_RECIPES).labs$setScriptFindFilter(
-                (r) -> !LABS$LCR_IS_CHEM_RECIPE.equals(((FlaggableRecipe) r).labs$getFlag()),
+                (r) -> !LABS$LCR_IS_CHEM_RECIPE.equals(((FlaggableIndexedRecipe) r).labs$getFlag()),
                 "[Nomi Labs CR & LCR Recipe Handler] Containing Large Chemical Reactor findByOutput to LCR specific recipes ONLY...");
     }
 
@@ -76,7 +76,7 @@ public class RecipeMapsMixin {
         }
 
         Recipe recipe = ((AccessibleRecipeMap) LARGE_CHEMICAL_RECIPES).labs$rawFind(inputs, fluidInputs,
-                (r) -> LABS$LCR_IS_CHEM_RECIPE.equals(((FlaggableRecipe) r).labs$getFlag()) &&
+                (r) -> LABS$LCR_IS_CHEM_RECIPE.equals(((FlaggableIndexedRecipe) r).labs$getFlag()) &&
                         r.equals(pair.getRight()));
 
         // Error: could not find corresponding LCR recipe
@@ -142,7 +142,7 @@ public class RecipeMapsMixin {
         }
 
         var result = newBuilder.build();
-        ((FlaggableRecipe) result.getResult()).labs$setFlag(LABS$LCR_IS_CHEM_RECIPE);
+        ((FlaggableIndexedRecipe) result.getResult()).labs$setFlag(LABS$LCR_IS_CHEM_RECIPE);
         RecipeMaps.LARGE_CHEMICAL_RECIPES.addRecipe(result);
     }
 }

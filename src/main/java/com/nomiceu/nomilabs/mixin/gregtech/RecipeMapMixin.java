@@ -1,8 +1,6 @@
 package com.nomiceu.nomilabs.mixin.gregtech;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -29,7 +27,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.nomiceu.nomilabs.LabsValues;
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleRecipeMap;
+import com.nomiceu.nomilabs.gregtech.mixinhelper.FlaggableIndexedRecipe;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.OutputBranch;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.RecipeMapLogic;
 import com.nomiceu.nomilabs.groovy.RecyclingHelper;
@@ -37,6 +37,7 @@ import com.nomiceu.nomilabs.groovy.RecyclingHelper;
 import crafttweaker.CraftTweakerAPI;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
+import gregtech.api.recipes.category.GTRecipeCategory;
 import gregtech.api.recipes.chance.output.impl.ChancedFluidOutput;
 import gregtech.api.recipes.chance.output.impl.ChancedItemOutput;
 import gregtech.api.recipes.map.AbstractMapIngredient;
@@ -53,6 +54,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
  * This is because Arc Smelting sometimes generates non-recycling recipes.
  * <p>
  * Part of the handling for labs' scripting find filters and remove actions.
+ * <p>
+ * Inits recipe indices.
  */
 @Mixin(value = RecipeMap.class, remap = false)
 public abstract class RecipeMapMixin implements AccessibleRecipeMap {
@@ -82,6 +85,10 @@ public abstract class RecipeMapMixin implements AccessibleRecipeMap {
     @Shadow
     @Final
     public String unlocalizedName;
+
+    @Shadow
+    @Final
+    private Map<GTRecipeCategory, List<Recipe>> recipeByCategory;
     @Unique
     private final OutputBranch labs$outputLookup = new OutputBranch();
 
@@ -106,6 +113,33 @@ public abstract class RecipeMapMixin implements AccessibleRecipeMap {
                 RecyclingHelper.recyclingMaps.get((RecipeMap<?>) (Object) this),
                 validationResult.getResult().getRecipeCategory()))
             cir.setReturnValue(false);
+    }
+
+    @Inject(method = "compileRecipe", at = @At("RETURN"))
+    private void setRecipeIdx(Recipe recipe, CallbackInfoReturnable<Boolean> cir) {
+        // Not added recipe; exit
+        if (!cir.getReturnValueZ()) return;
+
+        // Sanity Checks
+        var categoryList = recipeByCategory.get(recipe.getRecipeCategory());
+        if (categoryList == null || categoryList.isEmpty())
+            throw new RuntimeException(
+                    "[RecipeMapMixin] Setting recipeIdx failed because categoryList was null or empty");
+
+        if (recipe != categoryList.get(categoryList.size() - 1))
+            throw new RuntimeException(
+                    "[RecipeMapMixin] Setting recipeIdx failed because last element in categoryList was not as expected. Expected: " +
+                            recipe + ", got + " + categoryList.get(categoryList.size() - 1));
+
+        if (categoryList.size() == 1) {
+            // First recipe to be added to this category
+            ((FlaggableIndexedRecipe) recipe).labs$setIdx(new RecipeIndex(recipe.getRecipeCategory()));
+            return;
+        }
+
+        // Init using most recent previous recipe
+        ((FlaggableIndexedRecipe) recipe)
+                .labs$setIdx(new RecipeIndex(recipe.getRecipeCategory(), categoryList.get(categoryList.size() - 2)));
     }
 
     @Inject(method = "removeAllRecipes", at = @At(value = "HEAD"))
@@ -167,6 +201,9 @@ public abstract class RecipeMapMixin implements AccessibleRecipeMap {
                     .info()
                     .post();
         }
+
+        // Sort by ORIGINAL idx; not usual comparing
+        result.sort(Comparator.comparingInt(a -> RecipeIndex.getRecipeIndex(a).getOriginalIdx()));
 
         return result;
     }

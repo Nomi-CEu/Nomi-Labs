@@ -41,6 +41,9 @@ public class LabsTextures {
 
     public static TextureArea[] TOP_ICONS;
 
+    public static TextureArea CUSTOM_ORDER_INACTIVE;
+    public static TextureArea CUSTOM_ORDER_ACTIVE;
+
     public static void preInit() {
         GROWTH_CHAMBER_OVERLAY = new OrientedOverlayRenderer("nomilabs:multiblock/growth_chamber");
         LOCKED_STORAGE = new SimpleOverlayRenderer("nomilabs:overlay/overlay_storage_locked");
@@ -54,6 +57,9 @@ public class LabsTextures {
         P2P_OUTPUT_ICON = labsFullImage("textures/gui/advanced_memory_card/output.png");
 
         TOP_ICONS = labsAreasImageHorizontal(TOP_LOC, TOP_SIZE, TOP_SIZE, TOP_AMT);
+
+        CUSTOM_ORDER_INACTIVE = labsFullImage("textures/gui/widget/custom_ordering_inactive.png");
+        CUSTOM_ORDER_ACTIVE = labsFullImage("textures/gui/widget/custom_ordering_active.png");
     }
 
     /**

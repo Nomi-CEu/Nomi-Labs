@@ -3,16 +3,13 @@ package com.nomiceu.nomilabs.mixin.gregtech;
 import static com.nomiceu.nomilabs.groovy.ChangeRecipeBuilderCollection.fromStream;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +18,7 @@ import org.spongepowered.asm.mixin.Unique;
 
 import com.cleanroommc.groovyscript.api.GroovyLog;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleRecipeMap;
+import com.nomiceu.nomilabs.gregtech.recipe.RecipeSearchUtil;
 import com.nomiceu.nomilabs.groovy.ChangeRecipeBuilder;
 import com.nomiceu.nomilabs.groovy.ChangeRecipeBuilderCollection;
 import com.nomiceu.nomilabs.groovy.DummyChangeRecipeBuilder;
@@ -68,13 +66,10 @@ public abstract class VirtualizedRecipeMapMixin {
     @SuppressWarnings({ "DuplicatedCode", "AddedMixinMembersNamePattern" })
     @Unique
     public Recipe find(Predicate<Recipe> condition, List<ItemStack> inputs, List<FluidStack> fluidInputs) {
-        inputs = labs$validateList(inputs);
-        fluidInputs = labs$validateList(fluidInputs);
-        List<ItemStack> items = inputs.stream().filter((s) -> !s.isEmpty()).collect(Collectors.toList());
-        List<FluidStack> fluids = fluidInputs.stream().filter((f) -> f != null && f.amount != 0)
-                .collect(Collectors.toList());
+        inputs = RecipeSearchUtil.removeEmptyStacks(RecipeSearchUtil.validateList(inputs));
+        fluidInputs = RecipeSearchUtil.removeEmptyFluids(RecipeSearchUtil.validateList(fluidInputs));
 
-        return recipeMap.find(items, fluids, condition);
+        return recipeMap.find(inputs, fluidInputs, condition);
     }
 
     @SuppressWarnings("AddedMixinMembersNamePattern")
@@ -174,16 +169,12 @@ public abstract class VirtualizedRecipeMapMixin {
     @Nullable
     public List<Recipe> findByOutput(Predicate<Recipe> condition, List<ItemStack> items, List<FluidStack> fluids,
                                      List<ChancedItemOutput> chancedItems, List<ChancedFluidOutput> chancedFluids) {
-        items = labs$validateList(items);
-        fluids = labs$validateList(fluids);
-        chancedItems = labs$validateList(chancedItems);
-        chancedFluids = labs$validateList(chancedFluids);
+        items = RecipeSearchUtil.removeEmptyStacks(RecipeSearchUtil.validateList(items));
+        fluids = RecipeSearchUtil.removeEmptyFluids(RecipeSearchUtil.validateList(fluids));
+        chancedItems = RecipeSearchUtil.validateList(chancedItems);
+        chancedFluids = RecipeSearchUtil.validateList(chancedFluids);
 
-        List<ItemStack> filteredItems = items.stream().filter((s) -> !s.isEmpty()).collect(Collectors.toList());
-        List<FluidStack> filteredFluids = fluids.stream().filter((f) -> f != null && f.amount != 0)
-                .collect(Collectors.toList());
-
-        return labs$getAccessibleRecipeMap().findByOutput(filteredItems, filteredFluids, chancedItems, chancedFluids,
+        return labs$getAccessibleRecipeMap().findByOutput(items, fluids, chancedItems, chancedFluids,
                 condition);
     }
 
@@ -446,12 +437,5 @@ public abstract class VirtualizedRecipeMapMixin {
     @Unique
     private AccessibleRecipeMap labs$getAccessibleRecipeMap() {
         return (AccessibleRecipeMap) recipeMap;
-    }
-
-    @Unique
-    @NotNull
-    private <T> List<T> labs$validateList(@Nullable List<T> list) {
-        if (list == null || list.isEmpty()) return Collections.emptyList();
-        return list;
     }
 }
