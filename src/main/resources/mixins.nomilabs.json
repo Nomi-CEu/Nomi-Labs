@@ -13,6 +13,7 @@
     "ForgeRegistryMixin",
     "GameDataMixin",
     "ItemStackMixin",
+    "LootTableManagerMixin",
     "PotionEffectMixin",
     "SnapshotMixin",
     "WorldLoadHandler",
