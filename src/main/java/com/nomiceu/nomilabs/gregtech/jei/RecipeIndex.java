@@ -22,9 +22,11 @@ import com.nomiceu.nomilabs.util.LabsGroovyHelper;
 import com.nomiceu.nomilabs.util.LabsSide;
 
 import gregtech.api.recipes.Recipe;
+import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.category.GTRecipeCategory;
 import gregtech.api.recipes.chance.output.impl.ChancedFluidOutput;
 import gregtech.api.recipes.chance.output.impl.ChancedItemOutput;
+import gregtech.integration.groovy.VirtualizedRecipeMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
 /**
@@ -109,18 +111,48 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
      * ALL modifications to recipeidx's primary and secondary indices (apart from resets)
      * MUST go through here.
      */
-    public void setIdx(int primaryIdx, int secondaryIdx) {
+    public RecipeIndex setIdx(int primaryIdx, int secondaryIdx) {
         // Do nothing if not on client
-        if (!LabsSide.isClient()) return;
+        if (!LabsSide.isClient()) return this;
 
         this.primaryIdx = primaryIdx;
         this.secondaryIdx = secondaryIdx;
 
         // Don't add to reset and sort if no change
-        if (!changed()) return;
+        if (!changed()) return this;
 
         toReset.add(this);
         toSortCategories.add(category);
+        return this;
+    }
+
+    /**
+     * Changes only the primary index.
+     * Scripting environment use ONLY.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex setPrimaryIdx(int primaryIdx) {
+        return setIdx(primaryIdx, secondaryIdx);
+    }
+
+    /**
+     * Changes only the secondary index.
+     * Scripting environment use ONLY.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex setSecondaryIdx(int secondaryIdx) {
+        return setIdx(primaryIdx, secondaryIdx);
+    }
+
+    /**
+     * Sets the dynamic indices to be the same as the provided index. Scripting environment use ONLY.
+     *
+     * @implNote Insertion order is respected; if a index in the same category called this before, they will be before
+     *           this one.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex to(RecipeIndex idx) {
+        return setIdx(idx.primaryIdx, idx.secondaryIdx);
     }
 
     /**
@@ -130,8 +162,8 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
      *           this one.
      */
     @SuppressWarnings("unused")
-    public void toFirst() {
-        setIdx(FIRST_INDEX, 0);
+    public RecipeIndex toFirst() {
+        return setIdx(FIRST_INDEX, 0);
     }
 
     /**
@@ -141,8 +173,8 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
      *           this one.
      */
     @SuppressWarnings("unused")
-    public void toLast() {
-        setIdx(LAST_INDEX, 0);
+    public RecipeIndex toLast() {
+        return setIdx(LAST_INDEX, 0);
     }
 
     /**
@@ -152,8 +184,8 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
      *           this one.
      */
     @SuppressWarnings("unused")
-    public void toBefore(Recipe recipe) {
-        toBefore(getRecipeIndex(recipe));
+    public RecipeIndex toBefore(Recipe recipe) {
+        return toBefore(getRecipeIndex(recipe));
     }
 
     /**
@@ -162,8 +194,8 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
      * @implNote Insertion order is respected; if a index in the same category called this before, they will be before
      *           this one.
      */
-    public void toBefore(RecipeIndex other) {
-        setIdx(other.primaryIdx, other.secondaryIdx - 1);
+    public RecipeIndex toBefore(RecipeIndex other) {
+        return setIdx(other.primaryIdx, other.secondaryIdx - 1);
     }
 
     /**
@@ -173,8 +205,8 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
      *           this one.
      */
     @SuppressWarnings("unused")
-    public void toAfter(Recipe recipe) {
-        toAfter(getRecipeIndex(recipe));
+    public RecipeIndex toAfter(Recipe recipe) {
+        return toAfter(getRecipeIndex(recipe));
     }
 
     /**
@@ -183,8 +215,60 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
      * @implNote Insertion order is respected; if a index in the same category called this before, they will be before
      *           this one.
      */
-    public void toAfter(RecipeIndex other) {
-        setIdx(other.primaryIdx, other.secondaryIdx + 1);
+    public RecipeIndex toAfter(RecipeIndex other) {
+        return setIdx(other.primaryIdx, other.secondaryIdx + 1);
+    }
+
+    /**
+     * Increases the secondary index by 1.
+     * Scripting environment use ONLY.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex increment() {
+        return increment(1);
+    }
+
+    /**
+     * Increases the secondary index by the amount specified.
+     * Scripting environment use ONLY.
+     */
+    public RecipeIndex increment(int amt) {
+        return setIdx(primaryIdx, secondaryIdx + amt);
+    }
+
+    /**
+     * Decreases the secondary index by 1.
+     * Scripting environment use ONLY.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex decrement() {
+        return decrement(1);
+    }
+
+    /**
+     * Decreases the secondary index by the amount specified.
+     * Scripting environment use ONLY.
+     */
+    public RecipeIndex decrement(int amt) {
+        return setIdx(primaryIdx, secondaryIdx - amt);
+    }
+
+    /**
+     * Sets the secondary index to its minimum value.
+     * Scripting environment use ONLY.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex toMinSecondary() {
+        return setIdx(primaryIdx, Integer.MIN_VALUE);
+    }
+
+    /**
+     * Sets the secondary index to its maximum value.
+     * Scripting environment use ONLY.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex toMaxSecondary() {
+        return setIdx(primaryIdx, Integer.MAX_VALUE);
     }
 
     /**
@@ -230,8 +314,7 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
     }
 
     /**
-     * Retrieves a sorted list of recipe indices for recipes with the provided outputs; in the category of this recipe
-     * index.
+     * Retrieves a sorted list of recipe indices for recipes with the provided outputs and the provided category.
      * Scripting environment use ONLY.
      *
      * @return The matching recipe indices, sorted in JEI order, or an empty list (with error) if no recipes were found.
@@ -240,6 +323,73 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
     public static List<RecipeIndex> findRecipeIndicesByOutput(GTRecipeCategory category, List<ItemStack> items,
                                                               List<FluidStack> fluids) {
         return findRecipeIndicesByOutput(category, items, fluids, null, null);
+    }
+
+    /**
+     * Retrieves a sorted list of recipe indices for recipes with the provided outputs and the default category of the
+     * recipe map.
+     * Scripting environment use ONLY.
+     *
+     * @return The matching recipe indices, sorted in JEI order, or an empty list (with error) if no recipes were found.
+     */
+    @SuppressWarnings("unused")
+    public static List<RecipeIndex> findRecipeIndicesByOutput(RecipeMap<?> map,
+                                                              List<ItemStack> items,
+                                                              List<FluidStack> fluids,
+                                                              List<ChancedItemOutput> chancedItems,
+                                                              List<ChancedFluidOutput> chancedFluids) {
+        var category = GTRecipeCategory.getByName(map.unlocalizedName);
+        if (category == null) {
+            GroovyLog
+                    .msg("Error finding recipe indices by output for map " + map.unlocalizedName +
+                            " as the standard category does not exist for this recipe map.")
+                    .add("Please use the version with a direct category specification.")
+                    .error()
+                    .post();
+            return Collections.emptyList();
+        }
+        return findRecipeIndicesByOutput(category, items, fluids, chancedItems, chancedFluids);
+    }
+
+    /**
+     * Retrieves a sorted list of recipe indices for recipes with the provided outputs and the default category of the
+     * recipe map.
+     * Scripting environment use ONLY.
+     *
+     * @return The matching recipe indices, sorted in JEI order, or an empty list (with error) if no recipes were found.
+     */
+    @SuppressWarnings("unused")
+    public static List<RecipeIndex> findRecipeIndicesByOutput(RecipeMap<?> map, List<ItemStack> items,
+                                                              List<FluidStack> fluids) {
+        return findRecipeIndicesByOutput(map, items, fluids, null, null);
+    }
+
+    /**
+     * Retrieves a sorted list of recipe indices for recipes with the provided outputs and the default category of the
+     * recipe map.
+     * Scripting environment use ONLY.
+     *
+     * @return The matching recipe indices, sorted in JEI order, or an empty list (with error) if no recipes were found.
+     */
+    @SuppressWarnings("unused")
+    public static List<RecipeIndex> findRecipeIndicesByOutput(VirtualizedRecipeMap map, List<ItemStack> items,
+                                                              List<FluidStack> fluids,
+                                                              List<ChancedItemOutput> chancedItems,
+                                                              List<ChancedFluidOutput> chancedFluids) {
+        return findRecipeIndicesByOutput(map.getRecipeMap(), items, fluids, null, null);
+    }
+
+    /**
+     * Retrieves a sorted list of recipe indices for recipes with the provided outputs and the default category of the
+     * recipe map.
+     * Scripting environment use ONLY.
+     *
+     * @return The matching recipe indices, sorted in JEI order, or an empty list (with error) if no recipes were found.
+     */
+    @SuppressWarnings("unused")
+    public static List<RecipeIndex> findRecipeIndicesByOutput(VirtualizedRecipeMap map, List<ItemStack> items,
+                                                              List<FluidStack> fluids) {
+        return findRecipeIndicesByOutput(map, items, fluids, null, null);
     }
 
     /**
@@ -384,7 +534,7 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
         }
 
         @Override
-        public void setIdx(int primaryIdx, int secondaryIdx) {
+        public RecipeIndex setIdx(int primaryIdx, int secondaryIdx) {
             throw new UnsupportedOperationException("Immutable Recipe Index cannot be modified");
         }
 

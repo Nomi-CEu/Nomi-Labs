@@ -5,8 +5,6 @@ import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex
 import com.nomiceu.nomilabs.groovy.ChangeRecipeBuilder
 
 import gregtech.api.recipes.RecipeBuilder
-import gregtech.api.recipes.RecipeMaps
-import gregtech.api.recipes.category.GTRecipeCategory
 import gregtech.api.recipes.category.RecipeCategories
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher
@@ -15,7 +13,7 @@ import gregtech.api.recipes.recipeproperties.GasCollectorDimensionProperty
 import gregtech.api.recipes.recipeproperties.ResearchProperty
 import gregtech.api.recipes.recipeproperties.TemperatureProperty
 
-import static com.nomiceu.nomilabs.gregtech.jei.RecipeIndex.getRecipeIndex
+import static com.nomiceu.nomilabs.gregtech.jei.RecipeIndex.*
 import static com.nomiceu.nomilabs.groovy.GroovyHelpers.GTRecipeHelpers.*
 import static gregtech.api.GTValues.*
 
@@ -327,7 +325,7 @@ mods.gregtech.gas_collector.changeByOutput(null, [fluid('nether_air')])
 // Example 6: Should be able to move a recipe to be the first of its output
 // Aluminium ingot into fluid: make it be the first one seen when 'R' is pressed on liquid aluminium
 var ingotToLiquidAlRecipe = mods.gregtech.extractor.find([metaitem('ingotAluminium')], null)
-RecipeIndex.getRecipeIndex(ingotToLiquidAlRecipe).toFirstByOutput(ingotToLiquidAlRecipe)
+getRecipeIndex(ingotToLiquidAlRecipe).toFirstByOutput(ingotToLiquidAlRecipe)
 
 // Example 7: Should be able to make a new recipe that appears first for its output
 // A new red alloy dust recipe that appears first for macerator recycling
@@ -342,7 +340,7 @@ mods.gregtech.macerator.recipeBuilder()
 // Example 8: Should be able to move the third recipe in an output list to be the second
 // Red Alloy Plates: goes water, distilled water, lubricant.
 // Make the order be water, lubricant, distilled water
-var redAlloyPlateIndices = RecipeIndex.findRecipeIndicesByOutput(GTRecipeCategory.getByName(RecipeMaps.CUTTER_RECIPES.unlocalizedName), [metaitem('plateRedAlloy')], null)
+var redAlloyPlateIndices = findRecipeIndicesByOutput(mods.gregtech.cutter, [metaitem('plateRedAlloy')], null)
 
 // Swap the 2nd and 3rd ones' primary indices
 redAlloyPlateIndices[1].setIdx(redAlloyPlateIndices[2].originalIdx, 0)
@@ -367,10 +365,10 @@ for (int i : [0, 2]) {
 var doubleAluminiumRecipes = mods.gregtech.assembler.findByOutput([metaitem('cableGtDoubleAluminium')], null)
 // Its sorted by insertion order; but since we haven't modified their indices, insertion order is their JEI order.
 // We can get a 'master' primary idx and build off that
-var firstPrimaryIdx = RecipeIndex.getRecipeIndex(doubleAluminiumRecipes[0]).primaryIdx
+var firstPrimaryIdx = getRecipeIndex(doubleAluminiumRecipes[0]).primaryIdx
 for (int i = 0; i < doubleAluminiumRecipes.size(); i++) {
     // By preserving the primary idx of the first one; the relative position of these three recipes
     // to other recipes in the cateogry remain the same.
     // -i reverses order; as then their (secondary) indices would be 0, -1, -2.
-    RecipeIndex.getRecipeIndex(doubleAluminiumRecipes[i]).setIdx(firstPrimaryIdx, -i)
+    getRecipeIndex(doubleAluminiumRecipes[i]).setIdx(firstPrimaryIdx, -i)
 }

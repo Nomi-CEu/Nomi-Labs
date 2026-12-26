@@ -345,6 +345,8 @@ public abstract class RecipeBuilderMixin<R extends RecipeBuilder<R>> implements 
     /**
      * Allows complex setting of the recipe index of the new recipe, or the ordering in JEI; based on the original index
      * or RecipeIndex APIs.
+     * The recipeIndex provided includes any modifications done via setIdx or setIdxFirstByOutput,
+     * or even via ChangeRecipeBuilder
      * Scripting environment use ONLY.
      * See the {@link RecipeIndex} documentation for functionality.
      * 
