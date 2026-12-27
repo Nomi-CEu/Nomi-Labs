@@ -271,7 +271,6 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
         return setIdx(primaryIdx, Integer.MAX_VALUE);
     }
 
-
     /**
      * Sets this recipe's index to immediately before the lowest-index recipe found with the provided outputs; in the
      * category of this recipe index.
@@ -319,7 +318,7 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
     @SuppressWarnings("unused")
     public RecipeIndex toFirstByOutput(Recipe recipe) {
         return toFirstByOutput(recipe.getOutputs(), recipe.getFluidOutputs(),
-                               recipe.getChancedOutputs().getChancedEntries(), recipe.getChancedFluidOutputs().getChancedEntries());
+                recipe.getChancedOutputs().getChancedEntries(), recipe.getChancedFluidOutputs().getChancedEntries());
     }
 
     /**
