@@ -271,13 +271,63 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
         return setIdx(primaryIdx, Integer.MAX_VALUE);
     }
 
+
+    /**
+     * Sets this recipe's index to immediately before the lowest-index recipe found with the provided outputs; in the
+     * category of this recipe index.
+     * Scripting environment use ONLY.
+     *
+     * @implNote Since each call of this does a re-search; in the case a new recipe creates a new recipe with the same
+     *           outputs;
+     *           * that recipe will be accounted for in lowest-index.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex toFirstByOutput(List<ItemStack> items,
+                                       List<FluidStack> fluids, List<ChancedItemOutput> chancedItems,
+                                       List<ChancedFluidOutput> chancedFluids) {
+        var indices = findRecipeIndicesByOutput(category, items, fluids, chancedItems, chancedFluids);
+        if (indices.isEmpty()) return this;
+
+        return toBefore(indices.get(0));
+    }
+
+    /**
+     * Sets this recipe's index immediately before the lowest-index recipe found with the provided outputs; in the
+     * category of this recipe index.
+     * Scripting environment use ONLY.
+     *
+     * @implNote Since each call of this does a re-search; in the case a new recipe creates a new recipe with the same
+     *           outputs;
+     *           * that recipe will be accounted for in lowest-index.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex toFirstByOutput(List<ItemStack> items,
+                                       List<FluidStack> fluids) {
+        return toFirstByOutput(items, fluids, null, null);
+    }
+
+    /**
+     * Sets this recipe's index immediately before the lowest-index recipe with the same outputs as the provided recipe;
+     * in the category of this recipe index.
+     * Scripting environment use ONLY.
+     *
+     * @implNote Since each call of this does a re-search; in the case a new recipe creates a new recipe with the same
+     *           outputs;
+     *           that recipe will be accounted for in lowest-index.
+     * @param recipe The recipe providing recipemap, category, and outputs for search.
+     */
+    @SuppressWarnings("unused")
+    public RecipeIndex toFirstByOutput(Recipe recipe) {
+        return toFirstByOutput(recipe.getOutputs(), recipe.getFluidOutputs(),
+                               recipe.getChancedOutputs().getChancedEntries(), recipe.getChancedFluidOutputs().getChancedEntries());
+    }
+
     /**
      * Retrieves a sorted list of recipe indices for recipes with the provided outputs and category.
      * Scripting environment use ONLY.
      *
      * @return The matching recipe indices, sorted in JEI order, or an empty list (with error) if no recipes were found.
      */
-    @SuppressWarnings("unused")
     public static List<RecipeIndex> findRecipeIndicesByOutput(GTRecipeCategory category,
                                                               List<ItemStack> items,
                                                               List<FluidStack> fluids,
@@ -400,60 +450,10 @@ public class RecipeIndex implements Comparable<RecipeIndex> {
      * @return The matching recipe indices, sorted in JEI order, or an empty list (with error) if no recipes were found.
      */
     @SuppressWarnings("unused")
-    public List<RecipeIndex> findRecipeIndicesByOutput(Recipe recipe) {
+    public static List<RecipeIndex> findRecipeIndicesByOutput(Recipe recipe) {
         return findRecipeIndicesByOutput(recipe.getRecipeCategory(), recipe.getOutputs(),
                 recipe.getFluidOutputs(), recipe.getChancedOutputs().getChancedEntries(),
                 recipe.getChancedFluidOutputs().getChancedEntries());
-    }
-
-    /**
-     * Sets this recipe's index to immediately before the lowest-index recipe found with the provided outputs; in the
-     * category of this recipe index.
-     * Scripting environment use ONLY.
-     *
-     * @implNote Since each call of this does a re-search; in the case a new recipe creates a new recipe with the same
-     *           outputs;
-     *           * that recipe will be accounted for in lowest-index.
-     */
-    @SuppressWarnings("unused")
-    public void toFirstByOutput(List<ItemStack> items,
-                                List<FluidStack> fluids, List<ChancedItemOutput> chancedItems,
-                                List<ChancedFluidOutput> chancedFluids) {
-        var indices = findRecipeIndicesByOutput(category, items, fluids, chancedItems, chancedFluids);
-        if (indices.isEmpty()) return;
-
-        toBefore(indices.get(0));
-    }
-
-    /**
-     * Sets this recipe's index immediately before the lowest-index recipe found with the provided outputs; in the
-     * category of this recipe index.
-     * Scripting environment use ONLY.
-     *
-     * @implNote Since each call of this does a re-search; in the case a new recipe creates a new recipe with the same
-     *           outputs;
-     *           * that recipe will be accounted for in lowest-index.
-     */
-    @SuppressWarnings("unused")
-    public void toFirstByOutput(List<ItemStack> items,
-                                List<FluidStack> fluids) {
-        toFirstByOutput(items, fluids, null, null);
-    }
-
-    /**
-     * Sets this recipe's index immediately before the lowest-index recipe with the same outputs as the provided recipe;
-     * in the category of this recipe index.
-     * Scripting environment use ONLY.
-     *
-     * @implNote Since each call of this does a re-search; in the case a new recipe creates a new recipe with the same
-     *           outputs;
-     *           that recipe will be accounted for in lowest-index.
-     * @param recipe The recipe providing recipemap, category, and outputs for search.
-     */
-    @SuppressWarnings("unused")
-    public void toFirstByOutput(Recipe recipe) {
-        toFirstByOutput(recipe.getOutputs(), recipe.getFluidOutputs(),
-                recipe.getChancedOutputs().getChancedEntries(), recipe.getChancedFluidOutputs().getChancedEntries());
     }
 
     public boolean changed() {
