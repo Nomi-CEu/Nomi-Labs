@@ -18,6 +18,7 @@
     "EnergyContainerListMixin",
     "FluidStorageKeyAccessor",
     "FluidStorageKeysMixin",
+    "GhostCircuitSlotWidgetMixin",
     "GroovyHandCommandMixin",
     "GroovyScriptModuleMixin",
     "GTRecipeInputMixin",
