@@ -20,6 +20,7 @@ import com.nomiceu.nomilabs.LabsValues;
 import com.nomiceu.nomilabs.NomiLabs;
 import com.nomiceu.nomilabs.fluid.registry.LabsFluids;
 import com.nomiceu.nomilabs.gregtech.block.registry.LabsMetaBlocks;
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex;
 import com.nomiceu.nomilabs.groovy.GroovyTooltipChanger;
 import com.nomiceu.nomilabs.groovy.NBTClearingRecipe;
 import com.nomiceu.nomilabs.groovy.OreByProductChangeStorage;
@@ -101,12 +102,14 @@ public class ClientProxy {
         OreByProductChangeStorage.clear();
         GroovyTooltipChanger.clear();
         NBTClearingRecipe.NBT_CLEARERS.clear();
+        RecipeIndex.onScriptReload();
     }
 
     @SubscribeEvent
     public static void afterScriptLoad(ScriptRunEvent.Post event) {
         NomiLabs.LOGGER.info("Reloading Options File.");
         FMLClientHandler.instance().getClient().gameSettings.loadOptions();
+        RecipeIndex.sortCategories();
     }
 
     @SubscribeEvent
