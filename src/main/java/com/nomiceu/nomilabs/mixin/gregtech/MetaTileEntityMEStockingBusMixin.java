@@ -39,6 +39,7 @@ import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportO
 /**
  * Fixes Duplication Glitches.
  * Implements <a href="https://github.com/GregTechCEu/GregTech/pull/2921">GT #2921</a>
+ * Allows configuring the auto-pull refresh time, and makes refreshing cheaper.
  */
 @Mixin(value = MetaTileEntityMEStockingBus.class, remap = false)
 public abstract class MetaTileEntityMEStockingBusMixin extends MetaTileEntityMEInputBus
@@ -107,25 +108,30 @@ public abstract class MetaTileEntityMEStockingBusMixin extends MetaTileEntityMEI
         return getController() == null ? original : labs$refreshTime;
     }
 
+    /**
+     * Refreshing already sets the stocks, no need to sync straight after.
+     */
     @Redirect(method = "update",
               at = @At(value = "INVOKE",
                        target = "Lgregtech/common/metatileentities/multi/multiblockpart/appeng/MetaTileEntityMEStockingBus;syncME()V"),
               require = 1)
     private void skipRedundantSync(MetaTileEntityMEStockingBus instance) {}
 
+    /**
+     * Setting a stack always notifies the controller, causing a recipe search, even if nothing changed.
+     */
     @WrapOperation(method = "refreshList",
                    at = @At(value = "INVOKE",
                             target = "Lgregtech/common/metatileentities/multi/multiblockpart/appeng/MetaTileEntityMEStockingBus$ExportOnlyAEStockingItemSlot;setStack(Lappeng/api/storage/data/IAEItemStack;)V"),
                    require = 1)
     private void skipUnchangedSlot(@Coerce ExportOnlyAEItemSlot slot, IAEItemStack stack, Operation<Void> original) {
-        if (!ItemStack.areItemStacksEqual(slot.getStackInSlot(0), stack.getDefinition())) {
-            original.call(slot, stack);
-        }
+        if (ItemStack.areItemStacksEqual(slot.getStackInSlot(0), stack.getDefinition())) return;
+        original.call(slot, stack);
     }
 
     @Inject(method = "createUITemplate", at = @At("RETURN"), require = 1)
     private void addRefreshTimeWidget(CallbackInfoReturnable<ModularUI.Builder> cir) {
-        cir.getReturnValue().widget(new RefreshTimeWidget(176, 0, () -> labs$refreshTime, time -> {
+        cir.getReturnValue().widget(new RefreshTimeWidget(() -> labs$refreshTime, time -> {
             labs$refreshTime = time;
             markDirty();
         }));
