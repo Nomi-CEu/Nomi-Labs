@@ -1,12 +1,11 @@
 package com.nomiceu.nomilabs.mixin.gregtech;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.nomiceu.nomilabs.gregtech.mixinhelper.WidgetCloseButton;
-import com.nomiceu.nomilabs.util.LabsTranslate;
-import gregtech.api.gui.widgets.LabelWidget;
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
+
 import org.lwjgl.input.Keyboard;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,29 +16,52 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.WidgetCircuitAppearanceSlot;
+import com.nomiceu.nomilabs.gregtech.mixinhelper.WidgetCloseButton;
+import com.nomiceu.nomilabs.util.LabsTranslate;
 
+import gregtech.api.capability.impl.GhostCircuitItemStackHandler;
 import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.ModularUI;
 import gregtech.api.gui.impl.ModularUIGui;
 import gregtech.api.gui.widgets.GhostCircuitSlotWidget;
+import gregtech.api.gui.widgets.LabelWidget;
 import gregtech.api.gui.widgets.SlotWidget;
 import gregtech.api.util.Position;
 import gregtech.client.utils.TooltipHelper;
 
-import java.util.ArrayList;
-import java.util.List;
-
+/**
+ * Part of the implementation for the circuit selector.
+ */
 @Mixin(value = GhostCircuitSlotWidget.class, remap = false)
 public class GhostCircuitSlotWidgetMixin extends SlotWidget {
 
     @Shadow
     @Final
     private static int SET_TO_N;
+
+    @Shadow
+    @Final
+    private GhostCircuitItemStackHandler circuitInventory;
+
+    @Unique
     private static final int LABS$POPUP_WIDTH = 18 * 4 + 14;
+
+    @Unique
     private static final int LABS$POPUP_HEIGHT = 18 * 8 + 24;
+
+    @Unique
+    private static final int LABS$CLOSE_SIZE = 18;
+
+    @Unique
     private static final int LABS$SLOT_SIZE = 18;
-    boolean labs$showGui = false;
+
+    @Unique
+    boolean labs$showingGui = false;
+
+    @Unique
     ModularUIGui labs$gui;
 
     private GhostCircuitSlotWidgetMixin(IInventory inventory, int slotIndex, int xPosition, int yPosition,
@@ -49,24 +71,18 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
 
     @Inject(method = "drawInForeground", at = @At("HEAD"))
     private void drawOverlap(int mouseX, int mouseY, CallbackInfo ci) {
-        if (labs$showGui)
+        if (labs$showingGui)
             labs$getLabsPopup().drawScreen(mouseX, mouseY, 0);
     }
 
-    @Override
-    public boolean keyTyped(char charTyped, int keyCode) {
-        if (keyCode == Keyboard.KEY_ESCAPE && labs$showGui) {
-            labs$showGui = false;
-            return true;
-        }
-        return false;
-    }
-
-    @WrapOperation(method = "drawInForeground", at = @At(value = "INVOKE", target = "Lgregtech/api/gui/widgets/GhostCircuitSlotWidget;drawHoveringText(Lnet/minecraft/item/ItemStack;Ljava/util/List;III)V"))
-    private void addCustomTooltip(GhostCircuitSlotWidget instance, ItemStack itemStack, List<String> list, int i, int j, int k,
+    @WrapOperation(method = "drawInForeground",
+                   at = @At(value = "INVOKE",
+                            target = "Lgregtech/api/gui/widgets/GhostCircuitSlotWidget;drawHoveringText(Lnet/minecraft/item/ItemStack;Ljava/util/List;III)V"))
+    private void addCustomTooltip(GhostCircuitSlotWidget instance, ItemStack itemStack, List<String> list, int i, int j,
+                                  int k,
                                   Operation<Void> original) {
         String extraTooltip;
-        if (labs$showGui)
+        if (labs$showingGui)
             extraTooltip = LabsTranslate.translate("nomilabs.gui.circuit_config.close");
         else
             extraTooltip = LabsTranslate.translate("nomilabs.gui.circuit_config.open");
@@ -83,26 +99,36 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     private void openPopup(int mouseX, int mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (isMouseOverElement(mouseX, mouseY) && gui != null) {
             if (button == 0 && TooltipHelper.isShiftDown()) {
-                labs$showGui = !labs$showGui;
+                labs$showingGui = !labs$showingGui;
                 return;
             }
         }
 
-        if (labs$showGui && labs$gui != null) {
+        if (labs$showingGui && labs$gui != null) {
             for (var widget : labs$gui.getModularUI().guiWidgets.values()) {
                 if (widget.mouseClicked(mouseX, mouseY, button)) {
                     cir.setReturnValue(true);
-                    if (consumer != null) consumer.accept(this);
                     return;
                 }
             }
         }
     }
 
+    @Unique
+    @Override
+    public boolean keyTyped(char charTyped, int keyCode) {
+        if (keyCode == Keyboard.KEY_ESCAPE && labs$showingGui) {
+            labs$showingGui = false;
+            return true;
+        }
+        return false;
+    }
+
+    @Unique
     @Override
     public void setParentPosition(Position parentPosition) {
         super.setParentPosition(parentPosition);
-        if (labs$showGui && labs$gui != null)
+        if (labs$showingGui && labs$gui != null)
             labs$gui.initGui();
     }
 
@@ -110,13 +136,25 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     private ModularUIGui labs$getLabsPopup() {
         if (labs$gui == null) {
             var builder = ModularUI.builder(GuiTextures.BACKGROUND, LABS$POPUP_WIDTH, LABS$POPUP_HEIGHT);
-            builder.widget(new WidgetCloseButton(LABS$POPUP_WIDTH - 14, 5, 9, 9, () -> labs$showGui = false));
+            builder.widget(new WidgetCloseButton(
+                    LABS$POPUP_WIDTH - 5 - LABS$CLOSE_SIZE,
+                    5,
+                    LABS$CLOSE_SIZE,
+                    LABS$CLOSE_SIZE,
+                    () -> labs$showingGui = false));
             builder.widget(new LabelWidget(5, 5, "nomilabs.gui.mte.circuit"));
             for (int i = 0; i < 8; i++) {
                 for (int j = 0; j < 4; j++) {
                     int index = i * 4 + j + 1; // Skip empty circ; can be set via shift-right-click
-                    builder.widget(new WidgetCircuitAppearanceSlot(7 + 18 * j, 17 + 18 * i, LABS$SLOT_SIZE,
-                                                                   LABS$SLOT_SIZE, index, () -> writeClientAction(SET_TO_N, buf -> buf.writeVarInt(index))));
+                    builder.widget(new WidgetCircuitAppearanceSlot(
+                            7 + LABS$SLOT_SIZE * j,
+                            17 + LABS$SLOT_SIZE * i,
+                            LABS$SLOT_SIZE,
+                            LABS$SLOT_SIZE, index, () -> {
+                                circuitInventory.setCircuitValue(index);
+                                writeClientAction(SET_TO_N, buf -> buf.writeVarInt(index));
+                                if (consumer != null) consumer.accept(this);
+                            }));
                 }
             }
             var modularUI = builder.build(gui.holder, gui.entityPlayer);

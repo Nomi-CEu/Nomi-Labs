@@ -1,10 +1,9 @@
 package com.nomiceu.nomilabs.gregtech.mixinhelper;
 
 import com.nomiceu.nomilabs.LabsTextures;
-import gregtech.api.gui.GuiTextures;
+
 import gregtech.api.gui.IRenderContext;
 import gregtech.api.gui.Widget;
-import net.minecraft.client.renderer.GlStateManager;
 
 public class WidgetCloseButton extends Widget {
 

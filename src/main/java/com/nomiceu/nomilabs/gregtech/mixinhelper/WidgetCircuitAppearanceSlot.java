@@ -1,6 +1,6 @@
 package com.nomiceu.nomilabs.gregtech.mixinhelper;
 
-import javax.annotation.Nullable;
+import net.minecraft.client.renderer.GlStateManager;
 
 import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.IRenderContext;
@@ -8,7 +8,6 @@ import gregtech.api.gui.Widget;
 import gregtech.api.gui.resources.IGuiTexture;
 import gregtech.api.gui.resources.ItemStackTexture;
 import gregtech.api.recipes.ingredients.IntCircuitIngredient;
-import net.minecraft.client.renderer.GlStateManager;
 
 /**
  * A widget which appears like a circuit.
