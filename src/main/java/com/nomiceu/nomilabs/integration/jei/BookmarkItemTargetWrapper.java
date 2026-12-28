@@ -13,6 +13,12 @@ import org.jetbrains.annotations.NotNull;
 
 import mezz.jei.bookmarks.BookmarkItem;
 
+/**
+ * A wrapper for an existing target that handles BookmarkItem in a way such that the ghost item preserves count.
+ * Any guihelpers using this must also be added to the set in
+ * {@link com.nomiceu.nomilabs.integration.jei.mixinhelper.NonUnwrappedHandlers}
+ * so that the default unwrap, which is non-amount preserving, does not occur.
+ */
 public class BookmarkItemTargetWrapper<I> implements Target<I> {
 
     private final Target<Object> parent;
@@ -48,19 +54,19 @@ public class BookmarkItemTargetWrapper<I> implements Target<I> {
     public static Object getIngredientWithCount(BookmarkItem<?> item) {
         int displayAmt = (int) Math.min(Integer.MAX_VALUE, item.getDisplayAmount());
 
-        if (item.ingredient instanceof ItemStack stack) {
+        if (item.getIngredient() instanceof ItemStack stack) {
             stack = stack.copy();
             stack.setCount(getValidAmount(displayAmt, ITEM_DEFAULT_AMT));
             return stack;
         }
 
-        if (item.ingredient instanceof FluidStack fluid) {
+        if (item.getIngredient() instanceof FluidStack fluid) {
             fluid = fluid.copy();
             fluid.amount = getValidAmount(displayAmt, FLUID_DEFAULT_AMT);
             return fluid;
         }
 
-        return item.ingredient;
+        return item.getIngredient();
     }
 
     public static <I> List<Target<I>> wrapOriginalTargets(List<Target<?>> targets) {

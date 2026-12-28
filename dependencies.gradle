@@ -69,7 +69,7 @@ dependencies {
     } // Version 3.0
 
     // Had Enough Items
-    implementation ('mezz:jei:4.29.15') {
+    implementation ('mezz:jei:4.39.1') {
         transitive = false
     } // Version 4.29.15
 

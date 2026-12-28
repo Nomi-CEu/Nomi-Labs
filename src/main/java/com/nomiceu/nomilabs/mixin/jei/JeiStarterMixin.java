@@ -10,7 +10,7 @@ import com.nomiceu.nomilabs.integration.jei.LabsJEIPlugin;
 import mezz.jei.startup.JeiStarter;
 
 /**
- * Allow custom handling after all mods have handled runtime.
+ * Part of the implementation for replace descriptions.
  */
 @Mixin(value = JeiStarter.class, remap = false)
 public class JeiStarterMixin {

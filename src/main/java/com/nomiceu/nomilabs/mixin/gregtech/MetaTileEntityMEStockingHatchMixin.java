@@ -1,5 +1,10 @@
 package com.nomiceu.nomilabs.mixin.gregtech;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
+
 import net.minecraft.util.ResourceLocation;
 
 import org.spongepowered.asm.mixin.Final;
@@ -8,15 +13,20 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.nomiceu.nomilabs.gregtech.mixinhelper.IRefreshBeforeConsumption;
 
+import appeng.api.storage.data.IAEFluidStack;
+import appeng.api.storage.data.IItemList;
+import appeng.fluids.util.FluidSorters;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEInputHatch;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEStockingHatch;
 
 /**
  * Fixes Duplication Glitches.
+ * Implements <a href="https://github.com/GregTechCEu/GregTech/pull/2921">GT #2921</a>
  */
 @Mixin(value = MetaTileEntityMEStockingHatch.class, remap = false)
 public abstract class MetaTileEntityMEStockingHatchMixin extends MetaTileEntityMEInputHatch
@@ -40,6 +50,20 @@ public abstract class MetaTileEntityMEStockingHatchMixin extends MetaTileEntityM
      */
     private MetaTileEntityMEStockingHatchMixin(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
+    }
+
+    @Redirect(method = "refreshList",
+              at = @At(value = "INVOKE", target = "Lappeng/api/storage/data/IItemList;iterator()Ljava/util/Iterator;"),
+              require = 1)
+    private Iterator<IAEFluidStack> sortItemList(IItemList<IAEFluidStack> instance) {
+        Comparator<IAEFluidStack> c = FluidSorters.CONFIG_BASED_SORT_BY_SIZE;
+        List<IAEFluidStack> fluids = new ArrayList<>();
+
+        for (IAEFluidStack stack : instance) {
+            fluids.add(stack);
+        }
+        fluids.sort(c);
+        return fluids.iterator();
     }
 
     @Inject(method = "update",

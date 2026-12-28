@@ -50,6 +50,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import mezz.jei.api.IJeiRuntime;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.IModRegistry;
+import mezz.jei.api.JEIPlugin;
 import mezz.jei.api.ingredients.IIngredientRegistry;
 import mezz.jei.api.ingredients.VanillaTypes;
 import mezz.jei.api.recipe.IRecipeCategoryRegistration;
@@ -57,7 +58,7 @@ import mezz.jei.api.recipe.VanillaRecipeCategoryUid;
 import mezz.jei.plugins.jei.info.IngredientInfoRecipe;
 import mezz.jei.plugins.jei.info.IngredientInfoRecipeCategory;
 
-@mezz.jei.api.JEIPlugin
+@JEIPlugin
 @SuppressWarnings("unused")
 @GroovyBlacklist
 public class LabsJEIPlugin implements IModPlugin {
@@ -137,7 +138,7 @@ public class LabsJEIPlugin implements IModPlugin {
     }
 
     /**
-     * Called via JeiStarterMixin, after all mods have handled runtime.
+     * Called via JeiStarterMixin, after all mods have handled runtime. Handles replacing descriptions.
      */
     public static void afterRuntimeAvailable() {
         var category = (IngredientInfoRecipeCategory) runtime.getRecipeRegistry()
