@@ -1,13 +1,13 @@
 package com.nomiceu.nomilabs.gregtech.mixinhelper;
 
-import org.jetbrains.annotations.Nullable;
-
-import gregtech.api.gui.impl.ModularUIGui;
+import java.awt.*;
+import java.util.Collection;
 
 public interface AccessibleModularUIGui {
 
-    void labs$setExtraPanel(ModularUIGui extraPanel);
+    void labs$removeExtraArea(String id);
 
-    @Nullable
-    ModularUIGui labs$getExtraPanel();
+    void labs$addExtraArea(String id, Rectangle area);
+
+    Collection<Rectangle> labs$getExtraAreas();
 }

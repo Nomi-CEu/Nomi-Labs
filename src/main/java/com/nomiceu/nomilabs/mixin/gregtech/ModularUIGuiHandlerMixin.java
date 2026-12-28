@@ -21,7 +21,7 @@ import mezz.jei.bookmarks.BookmarkItem;
 
 /**
  * Fixes ghost ingredient drag from bookmarks.
- * Allows the circuit selector to be not overlapping JEI.
+ * Allows defining JEI exclusion areas.
  */
 @Mixin(value = ModularUIGuiHandler.class, remap = false)
 public class ModularUIGuiHandlerMixin {
@@ -40,17 +40,20 @@ public class ModularUIGuiHandlerMixin {
     }
 
     @WrapMethod(method = "getGuiExtraAreas(Lgregtech/api/gui/impl/ModularUIGui;)Ljava/util/List;")
-    private @Nullable List<Rectangle> addExtraPanel(@NotNull ModularUIGui gui, Operation<List<Rectangle>> original) {
-        var extraPanel = ((AccessibleModularUIGui) gui).labs$getExtraPanel();
-        if (extraPanel == null) {
+    private @Nullable List<Rectangle> addExtraPanel(@NotNull ModularUIGui guiContainer,
+                                                    Operation<List<Rectangle>> original) {
+        var extraAreas = ((AccessibleModularUIGui) guiContainer).labs$getExtraAreas();
+        if (extraAreas.isEmpty()) {
+            // Mixin plugin detects parameters wrong after casting
             // noinspection MixinExtrasOperationParameters
-            return original.call(gui);
+            return original.call(guiContainer);
         }
 
         // Compatability with other mixins
+        // Mixin plugin detects parameters wrong after casting
         // noinspection MixinExtrasOperationParameters
-        List<Rectangle> areas = new ArrayList<>(original.call(gui));
-        areas.add(new Rectangle(extraPanel.getGuiLeft(), extraPanel.getGuiTop(), extraPanel.xSize, extraPanel.ySize));
+        List<Rectangle> areas = new ArrayList<>(original.call(guiContainer));
+        areas.addAll(extraAreas);
         return areas;
     }
 }

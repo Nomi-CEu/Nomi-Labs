@@ -1,5 +1,6 @@
 package com.nomiceu.nomilabs.mixin.gregtech;
 
+import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -60,10 +61,13 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     private static final int LABS$SLOT_SIZE = 18;
 
     @Unique
+    private static final String LABS$EXTRA_AREA_ID = "ghostCircuitSlotWidgetPanel";
+
+    @Unique
     boolean labs$showingGui = false;
 
     @Unique
-    ModularUIGui labs$gui;
+    ModularUIGui labs$panel;
 
     private GhostCircuitSlotWidgetMixin(IInventory inventory, int slotIndex, int xPosition, int yPosition,
                                         boolean canTakeItems, boolean canPutItems) {
@@ -73,7 +77,7 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     @Inject(method = "drawInForeground", at = @At("HEAD"))
     private void drawOverlap(int mouseX, int mouseY, CallbackInfo ci) {
         if (labs$showingGui)
-            labs$gui.drawScreen(mouseX, mouseY, 0);
+            labs$panel.drawScreen(mouseX, mouseY, 0);
     }
 
     @WrapOperation(method = "drawInForeground",
@@ -106,7 +110,7 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
         }
 
         if (labs$showingGui) {
-            for (var widget : labs$gui.getModularUI().guiWidgets.values()) {
+            for (var widget : labs$panel.getModularUI().guiWidgets.values()) {
                 if (widget.mouseClicked(mouseX, mouseY, button)) {
                     cir.setReturnValue(true);
                     return;
@@ -130,86 +134,86 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     public void setParentPosition(Position parentPosition) {
         super.setParentPosition(parentPosition);
         if (labs$showingGui)
-            labs$gui.initGui();
+            labs$panel.initGui();
     }
 
     @Unique
     private void labs$togglePanel() {
         if (labs$showingGui) {
-            labs$showingGui = false;
-            ((AccessibleModularUIGui) gui.getModularUIGui()).labs$setExtraPanel(null);
+            labs$closePanel();
             return;
         }
 
         labs$showingGui = true;
-        // labs$getLabsPopup inits if needed
-        ((AccessibleModularUIGui) gui.getModularUIGui()).labs$setExtraPanel(labs$getLabsPopup());
-        labs$gui.initGui();
+        labs$initPanelIfNeeded();
+        labs$panel.initGui();
     }
 
     @Unique
     private void labs$closePanel() {
         labs$showingGui = false;
-        ((AccessibleModularUIGui) gui.getModularUIGui()).labs$setExtraPanel(null);
+        ((AccessibleModularUIGui) gui.getModularUIGui()).labs$removeExtraArea("ghostCircuitSlotWidgetPanel");
     }
 
     @Unique
-    private ModularUIGui labs$getLabsPopup() {
-        if (labs$gui == null) {
-            var builder = ModularUI.builder(GuiTextures.BACKGROUND, LABS$POPUP_WIDTH, LABS$POPUP_HEIGHT);
-            builder.widget(new WidgetCloseButton(
-                    LABS$POPUP_WIDTH - 5 - LABS$CLOSE_SIZE,
-                    5,
-                    LABS$CLOSE_SIZE,
-                    LABS$CLOSE_SIZE,
-                    this::labs$closePanel));
-            builder.widget(new LabelWidget(5, 5, "nomilabs.gui.mte.circuit"));
-            for (int i = 0; i < 8; i++) {
-                for (int j = 0; j < 4; j++) {
-                    int index = i * 4 + j + 1; // Skip empty circ; can be set via shift-right-click
-                    builder.widget(new WidgetCircuitAppearanceSlot(
-                            7 + LABS$SLOT_SIZE * j,
-                            17 + LABS$SLOT_SIZE * i,
-                            LABS$SLOT_SIZE,
-                            LABS$SLOT_SIZE, index, () -> {
-                                circuitInventory.setCircuitValue(index);
-                                writeClientAction(SET_TO_N, buf -> buf.writeVarInt(index));
-                                if (consumer != null) consumer.accept(this);
-                            }));
-                }
+    private void labs$initPanelIfNeeded() {
+        if (labs$panel != null) return;
+
+        var builder = ModularUI.builder(GuiTextures.BACKGROUND, LABS$POPUP_WIDTH, LABS$POPUP_HEIGHT);
+        builder.widget(new WidgetCloseButton(
+                LABS$POPUP_WIDTH - 5 - LABS$CLOSE_SIZE,
+                5,
+                LABS$CLOSE_SIZE,
+                LABS$CLOSE_SIZE,
+                this::labs$closePanel));
+        builder.widget(new LabelWidget(5, 5, "nomilabs.gui.mte.circuit"));
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 4; j++) {
+                int index = i * 4 + j + 1; // Skip empty circ; can be set via shift-right-click
+                builder.widget(new WidgetCircuitAppearanceSlot(
+                        7 + LABS$SLOT_SIZE * j,
+                        17 + LABS$SLOT_SIZE * i,
+                        LABS$SLOT_SIZE,
+                        LABS$SLOT_SIZE, index, () -> {
+                            circuitInventory.setCircuitValue(index);
+                            writeClientAction(SET_TO_N, buf -> buf.writeVarInt(index));
+                            if (consumer != null) consumer.accept(this);
+                        }));
+            }
+        }
+
+        var modularUI = builder.build(gui.holder, gui.entityPlayer);
+        labs$panel = new ModularUIGui(modularUI) {
+
+            @Override
+            public void initGui() {
+                guiLeft = getGuiLeft();
+                guiTop = getGuiTop();
+                xSize = modularUI.getWidth();
+                ySize = modularUI.getHeight();
+                modularUI.initWidgets();
+                modularUI.guiWidgets.values()
+                        .forEach(widget -> widget.setParentPosition(new Position(guiLeft, guiTop)));
+
+                ((AccessibleModularUIGui) gui.getModularUIGui()).labs$addExtraArea(LABS$EXTRA_AREA_ID,
+                        new Rectangle(guiLeft, guiTop, xSize, ySize));
             }
 
-            var modularUI = builder.build(gui.holder, gui.entityPlayer);
-            labs$gui = new ModularUIGui(modularUI) {
+            @Override
+            public int getGuiLeft() {
+                return guiLeft = gui.getGuiLeft() + gui.getWidth();
+            }
 
-                @Override
-                public void initGui() {
-                    guiLeft = getGuiLeft();
-                    guiTop = getGuiTop();
-                    xSize = modularUI.getWidth();
-                    ySize = modularUI.getHeight();
-                    modularUI.initWidgets();
-                    modularUI.guiWidgets.values()
-                            .forEach(widget -> widget.setParentPosition(new Position(guiLeft, guiTop)));
-                }
+            @Override
+            public int getGuiTop() {
+                return guiTop = gui.getGuiTop();
+            }
 
-                @Override
-                public int getGuiLeft() {
-                    return guiLeft = gui.getGuiLeft() + gui.getWidth();
-                }
-
-                @Override
-                public int getGuiTop() {
-                    return guiTop = gui.getGuiTop();
-                }
-
-                @Override
-                public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-                    drawGuiContainerBackgroundLayer(partialTicks, mouseX, mouseY);
-                    drawGuiContainerForegroundLayer(mouseX, mouseY);
-                }
-            };
-        }
-        return labs$gui;
+            @Override
+            public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+                drawGuiContainerBackgroundLayer(partialTicks, mouseX, mouseY);
+                drawGuiContainerForegroundLayer(mouseX, mouseY);
+            }
+        };
     }
 }
