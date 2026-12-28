@@ -1,5 +1,10 @@
 package com.nomiceu.nomilabs.mixin.gregtech;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
+
 import net.minecraft.util.ResourceLocation;
 
 import org.spongepowered.asm.mixin.Final;
@@ -8,15 +13,20 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.nomiceu.nomilabs.gregtech.mixinhelper.IRefreshBeforeConsumption;
 
+import appeng.api.storage.data.IAEItemStack;
+import appeng.api.storage.data.IItemList;
+import appeng.util.ItemSorters;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEInputBus;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEStockingBus;
 
 /**
  * Fixes Duplication Glitches.
+ * Implements <a href="https://github.com/GregTechCEu/GregTech/pull/2921">GT #2921</a>
  */
 @Mixin(value = MetaTileEntityMEStockingBus.class, remap = false)
 public abstract class MetaTileEntityMEStockingBusMixin extends MetaTileEntityMEInputBus
@@ -40,6 +50,20 @@ public abstract class MetaTileEntityMEStockingBusMixin extends MetaTileEntityMEI
      */
     private MetaTileEntityMEStockingBusMixin(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
+    }
+
+    @Redirect(method = "refreshList",
+              at = @At(value = "INVOKE", target = "Lappeng/api/storage/data/IItemList;iterator()Ljava/util/Iterator;"),
+              require = 1)
+    private Iterator<IAEItemStack> sortItemList(IItemList<IAEItemStack> instance) {
+        Comparator<IAEItemStack> c = ItemSorters.CONFIG_BASED_SORT_BY_SIZE;
+        List<IAEItemStack> items = new ArrayList<>();
+
+        for (IAEItemStack stack : instance) {
+            items.add(stack);
+        }
+        items.sort(c);
+        return items.iterator();
     }
 
     @Inject(method = "update",
