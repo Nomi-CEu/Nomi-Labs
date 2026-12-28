@@ -12,7 +12,7 @@ import gregtech.api.recipes.ingredients.IntCircuitIngredient;
 /**
  * A widget which appears like a circuit.
  */
-public class CircuitAppearanceSlot extends Widget {
+public class WidgetCircuitAppearanceSlot extends Widget {
 
     private static final int ICON_SIZE = 16;
 
@@ -20,7 +20,7 @@ public class CircuitAppearanceSlot extends Widget {
     protected IGuiTexture icon;
     protected Runnable onClick;
 
-    public CircuitAppearanceSlot(int x, int y, int width, int height, int circ) {
+    public WidgetCircuitAppearanceSlot(int x, int y, int width, int height, int circ) {
         super(x, y, width, height);
         if (circ != 0)
             icon = new ItemStackTexture(IntCircuitIngredient.getIntegratedCircuit(circ));
