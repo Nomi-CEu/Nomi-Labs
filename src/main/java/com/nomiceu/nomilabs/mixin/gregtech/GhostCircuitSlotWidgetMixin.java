@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleModularUIGui;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.WidgetCircuitAppearanceSlot;
 import com.nomiceu.nomilabs.gregtech.mixinhelper.WidgetCloseButton;
 import com.nomiceu.nomilabs.util.LabsTranslate;
@@ -53,7 +54,7 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     private static final int LABS$POPUP_HEIGHT = 18 * 8 + 24;
 
     @Unique
-    private static final int LABS$CLOSE_SIZE = 18;
+    private static final int LABS$CLOSE_SIZE = 9;
 
     @Unique
     private static final int LABS$SLOT_SIZE = 18;
@@ -72,7 +73,7 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     @Inject(method = "drawInForeground", at = @At("HEAD"))
     private void drawOverlap(int mouseX, int mouseY, CallbackInfo ci) {
         if (labs$showingGui)
-            labs$getLabsPopup().drawScreen(mouseX, mouseY, 0);
+            labs$gui.drawScreen(mouseX, mouseY, 0);
     }
 
     @WrapOperation(method = "drawInForeground",
@@ -99,12 +100,12 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     private void openPopup(int mouseX, int mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (isMouseOverElement(mouseX, mouseY) && gui != null) {
             if (button == 0 && TooltipHelper.isShiftDown()) {
-                labs$showingGui = !labs$showingGui;
+                labs$togglePanel();
                 return;
             }
         }
 
-        if (labs$showingGui && labs$gui != null) {
+        if (labs$showingGui) {
             for (var widget : labs$gui.getModularUI().guiWidgets.values()) {
                 if (widget.mouseClicked(mouseX, mouseY, button)) {
                     cir.setReturnValue(true);
@@ -118,7 +119,7 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     @Override
     public boolean keyTyped(char charTyped, int keyCode) {
         if (keyCode == Keyboard.KEY_ESCAPE && labs$showingGui) {
-            labs$showingGui = false;
+            labs$closePanel();
             return true;
         }
         return false;
@@ -128,8 +129,28 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
     @Override
     public void setParentPosition(Position parentPosition) {
         super.setParentPosition(parentPosition);
-        if (labs$showingGui && labs$gui != null)
+        if (labs$showingGui)
             labs$gui.initGui();
+    }
+
+    @Unique
+    private void labs$togglePanel() {
+        if (labs$showingGui) {
+            labs$showingGui = false;
+            ((AccessibleModularUIGui) gui.getModularUIGui()).labs$setExtraPanel(null);
+            return;
+        }
+
+        labs$showingGui = true;
+        // labs$getLabsPopup inits if needed
+        ((AccessibleModularUIGui) gui.getModularUIGui()).labs$setExtraPanel(labs$getLabsPopup());
+        labs$gui.initGui();
+    }
+
+    @Unique
+    private void labs$closePanel() {
+        labs$showingGui = false;
+        ((AccessibleModularUIGui) gui.getModularUIGui()).labs$setExtraPanel(null);
     }
 
     @Unique
@@ -141,7 +162,7 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
                     5,
                     LABS$CLOSE_SIZE,
                     LABS$CLOSE_SIZE,
-                    () -> labs$showingGui = false));
+                    this::labs$closePanel));
             builder.widget(new LabelWidget(5, 5, "nomilabs.gui.mte.circuit"));
             for (int i = 0; i < 8; i++) {
                 for (int j = 0; j < 4; j++) {
@@ -157,6 +178,7 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
                             }));
                 }
             }
+
             var modularUI = builder.build(gui.holder, gui.entityPlayer);
             labs$gui = new ModularUIGui(modularUI) {
 
@@ -168,7 +190,7 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
                     ySize = modularUI.getHeight();
                     modularUI.initWidgets();
                     modularUI.guiWidgets.values()
-                            .forEach(widget -> widget.setParentPosition(new Position(getGuiLeft(), getGuiTop())));
+                            .forEach(widget -> widget.setParentPosition(new Position(guiLeft, guiTop)));
                 }
 
                 @Override
@@ -188,7 +210,6 @@ public class GhostCircuitSlotWidgetMixin extends SlotWidget {
                 }
             };
         }
-        labs$gui.initGui();
         return labs$gui;
     }
 }
