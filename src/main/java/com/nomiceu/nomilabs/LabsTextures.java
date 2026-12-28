@@ -41,6 +41,8 @@ public class LabsTextures {
 
     public static TextureArea[] TOP_ICONS;
 
+    public static TextureArea CLOSE_PANEL_ICON;
+
     public static void preInit() {
         GROWTH_CHAMBER_OVERLAY = new OrientedOverlayRenderer("nomilabs:multiblock/growth_chamber");
         LOCKED_STORAGE = new SimpleOverlayRenderer("nomilabs:overlay/overlay_storage_locked");
@@ -54,6 +56,8 @@ public class LabsTextures {
         P2P_OUTPUT_ICON = labsFullImage("textures/gui/advanced_memory_card/output.png");
 
         TOP_ICONS = labsAreasImageHorizontal(TOP_LOC, TOP_SIZE, TOP_SIZE, TOP_AMT);
+
+        CLOSE_PANEL_ICON = labsFullImage("textures/gui/widget/close-panel.png");
     }
 
     /**

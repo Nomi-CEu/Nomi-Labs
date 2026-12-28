@@ -3,17 +3,16 @@ package com.nomiceu.nomilabs.mixin.gregtech;
 import static mezz.jei.api.gui.IGhostIngredientHandler.Target;
 
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.nomiceu.nomilabs.gregtech.mixinhelper.RefreshTimeWidget;
+import com.nomiceu.nomilabs.gregtech.mixinhelper.AccessibleModularUIGui;
 import com.nomiceu.nomilabs.integration.jei.BookmarkItemTargetWrapper;
 
 import gregtech.api.gui.impl.ModularUIGui;
@@ -22,6 +21,7 @@ import mezz.jei.bookmarks.BookmarkItem;
 
 /**
  * Fixes ghost ingredient drag from bookmarks.
+ * Allows defining JEI exclusion areas.
  */
 @Mixin(value = ModularUIGuiHandler.class, remap = false)
 public class ModularUIGuiHandlerMixin {
@@ -39,16 +39,21 @@ public class ModularUIGuiHandlerMixin {
                 original.call(gui, BookmarkItemTargetWrapper.getIngredientWithCount(item), doStart));
     }
 
-    @ModifyReturnValue(method = "getGuiExtraAreas(Lgregtech/api/gui/impl/ModularUIGui;)Ljava/util/List;",
-                       at = @At("RETURN"),
-                       require = 1)
-    private List<Rectangle> addRefreshTimeArea(List<Rectangle> original, ModularUIGui gui) {
-        List<Rectangle> areas = gui.getModularUI().guiWidgets.values().stream()
-                .filter(RefreshTimeWidget.class::isInstance)
-                .map(widget -> ((RefreshTimeWidget) widget).getCoveredArea())
-                .collect(Collectors.toList());
-        if (areas.isEmpty()) return original;
-        areas.addAll(original);
+    @WrapMethod(method = "getGuiExtraAreas(Lgregtech/api/gui/impl/ModularUIGui;)Ljava/util/List;")
+    private @Nullable List<Rectangle> addExtraPanel(@NotNull ModularUIGui guiContainer,
+                                                    Operation<List<Rectangle>> original) {
+        var extraAreas = ((AccessibleModularUIGui) guiContainer).labs$getExtraAreas();
+        if (extraAreas.isEmpty()) {
+            // Mixin plugin detects parameters wrong after casting
+            // noinspection MixinExtrasOperationParameters
+            return original.call(guiContainer);
+        }
+
+        // Compatability with other mixins
+        // Mixin plugin detects parameters wrong after casting
+        // noinspection MixinExtrasOperationParameters
+        List<Rectangle> areas = new ArrayList<>(original.call(guiContainer));
+        areas.addAll(extraAreas);
         return areas;
     }
 }
