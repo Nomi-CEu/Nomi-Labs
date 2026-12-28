@@ -10,10 +10,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import com.nomiceu.nomilabs.integration.jei.mixinhelper.AccessibleModRegistry;
 
 import mezz.jei.api.IGuiHelper;
-import mezz.jei.api.IJeiHelpers;
 import mezz.jei.api.recipe.IIngredientType;
 import mezz.jei.api.recipe.VanillaRecipeCategoryUid;
 import mezz.jei.plugins.jei.info.IngredientInfoRecipe;
+import mezz.jei.runtime.JeiHelpers;
 import mezz.jei.startup.ModRegistry;
 
 /**
@@ -24,7 +24,7 @@ public abstract class ModRegistryMixin implements AccessibleModRegistry {
 
     @Shadow
     @Final
-    private IJeiHelpers jeiHelpers;
+    private JeiHelpers jeiHelpers;
 
     @Shadow
     public abstract void addRecipes(Collection<?> recipes, String recipeCategoryUid);
