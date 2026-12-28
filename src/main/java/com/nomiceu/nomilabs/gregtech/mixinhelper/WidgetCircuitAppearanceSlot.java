@@ -8,6 +8,7 @@ import gregtech.api.gui.Widget;
 import gregtech.api.gui.resources.IGuiTexture;
 import gregtech.api.gui.resources.ItemStackTexture;
 import gregtech.api.recipes.ingredients.IntCircuitIngredient;
+import net.minecraft.client.renderer.GlStateManager;
 
 /**
  * A widget which appears like a circuit.
@@ -16,23 +17,22 @@ public class WidgetCircuitAppearanceSlot extends Widget {
 
     private static final int ICON_SIZE = 16;
 
-    @Nullable
-    protected IGuiTexture icon;
-    protected Runnable onClick;
+    protected final IGuiTexture icon;
+    protected final Runnable onClick;
 
-    public WidgetCircuitAppearanceSlot(int x, int y, int width, int height, int circ) {
+    public WidgetCircuitAppearanceSlot(int x, int y, int width, int height, int circ, Runnable onClick) {
         super(x, y, width, height);
-        if (circ != 0)
-            icon = new ItemStackTexture(IntCircuitIngredient.getIntegratedCircuit(circ));
-    }
-
-    public void setCircuit(int circ) {
-        if (circ == 0) icon = null;
-        else icon = new ItemStackTexture(IntCircuitIngredient.getIntegratedCircuit(circ));
-    }
-
-    public void setOnClick(Runnable onClick) {
+        icon = new ItemStackTexture(IntCircuitIngredient.getIntegratedCircuit(circ));
         this.onClick = onClick;
+    }
+
+    @Override
+    public boolean mouseClicked(int mouseX, int mouseY, int button) {
+        if (isMouseOverElement(mouseX, mouseY) && gui != null && button == 0) {
+            onClick.run();
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -43,7 +43,15 @@ public class WidgetCircuitAppearanceSlot extends Widget {
         int x = this.getPosition().x + r;
         int y = this.getPosition().y + r;
 
-        if (icon != null)
-            icon.draw(x - ICON_SIZE / 2f, y - ICON_SIZE / 2f, ICON_SIZE, ICON_SIZE);
+        icon.draw(x - ICON_SIZE / 2f, y - ICON_SIZE / 2f, ICON_SIZE, ICON_SIZE);
+
+        if (isMouseOverElement(mouseX, mouseY)) {
+            GlStateManager.disableDepth();
+            GlStateManager.colorMask(true, true, true, false);
+            drawSolidRect(getPosition().x + 1, getPosition().y + 1, 16, 16, -2130706433);
+            GlStateManager.colorMask(true, true, true, true);
+            GlStateManager.enableDepth();
+            GlStateManager.enableBlend();
+        }
     }
 }
