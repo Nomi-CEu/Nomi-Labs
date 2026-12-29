@@ -39,7 +39,7 @@ import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportO
 /**
  * Fixes Duplication Glitches.
  * Implements <a href="https://github.com/GregTechCEu/GregTech/pull/2921">GT #2921</a>
- * Allows configuring the auto-pull refresh time, and makes refreshing cheaper.
+ * Allows configuring the auto-pull refresh time. Improves the performance of refreshing.
  */
 @Mixin(value = MetaTileEntityMEStockingBus.class, remap = false)
 public abstract class MetaTileEntityMEStockingBusMixin extends MetaTileEntityMEInputBus
@@ -109,7 +109,7 @@ public abstract class MetaTileEntityMEStockingBusMixin extends MetaTileEntityMEI
     }
 
     /**
-     * Refreshing already sets the stocks, no need to sync straight after.
+     * Skips the sync after refreshing, as refreshing already updates the stacks.
      */
     @Redirect(method = "update",
               at = @At(value = "INVOKE",
@@ -118,7 +118,7 @@ public abstract class MetaTileEntityMEStockingBusMixin extends MetaTileEntityMEI
     private void skipRedundantSync(MetaTileEntityMEStockingBus instance) {}
 
     /**
-     * Setting a stack always notifies the controller, causing a recipe search, even if nothing changed.
+     * Skips setting stacks that are unchanged (same item, count and NBT), as setting always causes a recipe search.
      */
     @WrapOperation(method = "refreshList",
                    at = @At(value = "INVOKE",

@@ -34,7 +34,7 @@ import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEnti
 /**
  * Fixes Duplication Glitches.
  * Implements <a href="https://github.com/GregTechCEu/GregTech/pull/2921">GT #2921</a>
- * Allows configuring the auto-pull refresh time, and makes refreshing cheaper.
+ * Allows configuring the auto-pull refresh time. Improves the performance of refreshing.
  */
 @Mixin(value = MetaTileEntityMEStockingHatch.class, remap = false)
 public abstract class MetaTileEntityMEStockingHatchMixin extends MetaTileEntityMEInputHatch
@@ -104,7 +104,7 @@ public abstract class MetaTileEntityMEStockingHatchMixin extends MetaTileEntityM
     }
 
     /**
-     * Refreshing already sets the stocks, no need to sync straight after.
+     * Skips the sync after refreshing, as refreshing already updates the stacks.
      */
     @Redirect(method = "update",
               at = @At(value = "INVOKE",
