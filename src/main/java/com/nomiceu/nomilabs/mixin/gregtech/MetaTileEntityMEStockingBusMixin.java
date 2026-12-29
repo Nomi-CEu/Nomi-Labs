@@ -61,6 +61,9 @@ public abstract class MetaTileEntityMEStockingBusMixin extends MetaTileEntityMEI
     @Unique
     private int labs$refreshTime = StockingRefreshHelper.DEFAULT_REFRESH_TIME;
 
+    @Unique
+    private boolean labs$inTimedRefresh = false;
+
     /**
      * Default Ignored Constructor
      */
@@ -108,24 +111,34 @@ public abstract class MetaTileEntityMEStockingBusMixin extends MetaTileEntityMEI
         return getController() == null ? original : labs$refreshTime;
     }
 
-    /**
-     * Skips the sync after refreshing, as refreshing already updates the stacks.
-     */
-    @Redirect(method = "update",
-              at = @At(value = "INVOKE",
-                       target = "Lgregtech/common/metatileentities/multi/multiblockpart/appeng/MetaTileEntityMEStockingBus;syncME()V"),
-              require = 1)
-    private void skipRedundantSync(MetaTileEntityMEStockingBus instance) {}
+    @Inject(method = "update",
+            at = @At(value = "INVOKE",
+                     target = "Lgregtech/common/metatileentities/multi/multiblockpart/appeng/MetaTileEntityMEStockingBus;refreshList()V"),
+            require = 1)
+    private void startTimedRefresh(CallbackInfo ci) {
+        labs$inTimedRefresh = true;
+    }
+
+    @Inject(method = "update",
+            at = @At(value = "INVOKE",
+                     target = "Lgregtech/common/metatileentities/multi/multiblockpart/appeng/MetaTileEntityMEStockingBus;syncME()V",
+                     shift = At.Shift.AFTER),
+            require = 1)
+    private void endTimedRefresh(CallbackInfo ci) {
+        labs$inTimedRefresh = false;
+    }
 
     /**
-     * Skips setting stacks that are unchanged (same item, count and NBT), as setting always causes a recipe search.
+     * Skips setting unchanged stacks in timed refreshes, as setting always causes a recipe search.
      */
-    @WrapOperation(method = "refreshList",
+    @WrapOperation(method = { "refreshList", "syncME" },
                    at = @At(value = "INVOKE",
                             target = "Lgregtech/common/metatileentities/multi/multiblockpart/appeng/MetaTileEntityMEStockingBus$ExportOnlyAEStockingItemSlot;setStack(Lappeng/api/storage/data/IAEItemStack;)V"),
-                   require = 1)
+                   require = 3)
     private void skipUnchangedSlot(@Coerce ExportOnlyAEItemSlot slot, IAEItemStack stack, Operation<Void> original) {
-        if (ItemStack.areItemStacksEqual(slot.getStackInSlot(0), stack.getDefinition())) return;
+        if (labs$inTimedRefresh && stack != null &&
+                ItemStack.areItemStacksEqual(slot.getStackInSlot(0), stack.createItemStack()))
+            return;
         original.call(slot, stack);
     }
 
